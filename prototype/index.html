@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dosis app demo</title>
+<meta name="claude:search" content="An interactive phone app prototype for dosing minerals into coffee water. Pick a recipe, set the water volume, run a simulated dose with a Stop button, edit recipes, check bottle levels and calibrate a pump. Pale screens with a carafe under three coloured tips. Also a peristaltic pump dispenser or water recipe app mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--top:14px;--foot:16px;--tab:62px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#EAF0F2;color:#12212B;font:16px/1.3 -apple-system,'SF Pro Text',Inter,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(.92)}button:disabled{cursor:default;filter:none}
+:focus-visible{outline:3px solid #2B3A8C;outline-offset:2px}h1:focus{outline:0}
+aside{display:none}
+#app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#EAF0F2}
+.screen{position:absolute;inset:0;padding:var(--top) 20px var(--foot);overflow-y:auto}
+.tabbed{bottom:var(--tab);padding-bottom:14px}
+nav{position:absolute;left:0;right:0;bottom:0;height:var(--tab);padding:6px 20px;background:#fff;display:flex;gap:8px}
+.stick.go>div{padding-bottom:8px}
+.stick.go{bottom:0;background:#EAF0F2;margin-bottom:-8px;padding-bottom:8px}
+.stick{position:sticky;bottom:8px;z-index:1}
+.pour{display:flex;gap:14px;align-items:center;flex:1 0 196px}
+.pour svg{flex:none;width:min(164px,42%);height:auto;max-height:236px}
+.jug{flex:1 1 0;min-height:120px;display:flex;justify-content:center;align-items:center}
+.jug svg{height:100%;max-height:282px;width:100%}
+@media(min-width:700px){
+body{background:#2B3A8C;color:#fff;overflow:auto;display:flex;justify-content:center;align-items:center;gap:clamp(32px,7vw,96px);min-height:100%;height:auto;padding:24px}
+aside{display:block;width:300px}
+aside h2{margin:0 0 16px;font-size:44px;line-height:1.05;letter-spacing:-.03em}aside p{margin:0 0 12px;font-size:17px;line-height:1.5}
+#app{--top:34px;--foot:28px;--tab:74px;flex:none;width:390px;height:min(844px,calc(100vh - 48px));min-height:640px;border-radius:44px;color:#12212B;box-shadow:0 0 0 10px #12212B}
+nav{padding-bottom:20px}
+}
+@media(max-height:740px){.tabbed{gap:8px!important;padding-bottom:10px}.doserow{height:36px!important}}
+</style>
+</head>
+<body>
+<aside><h2>Dosis</h2><p>Try a full dose, then stop one partway.</p><p>The pumps are simulated and run at about 50 ml a minute. Recipes and bottle levels are samples, and your changes stay in this browser.</p><p>Press “Connected (demo)” to see the app when the machine is out of reach.</p></aside>
+<main id="app"></main>
+<template id="screens">
+<sc-if value="{{ isDose }}">
+<div class="screen tabbed" style=" display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 40px">
+<h1 tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Dose</h1>
+<button type="button" aria-label="{{ linkHint }}" onClick="{{ toggleLink }}" style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #40525D; min-height: 44px; padding: 0; border: 0; background: none"><div style="width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; border: 2px solid #12212B; background: {{ linkFill }}"></div>{{ linkText }}</button>
+</div>
+<button type="button" onClick="{{ goRecipes }}" style="min-height: 62px; border: 0; border-radius: 16px; background: #FFFFFF; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; text-align: left">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">{{ recipeName }}</span><span style="font-size: 14px; color: #51626D">Hardness {{ hardness }}, alkalinity {{ alk }} ppm</span></span>
+<span style="font-size: 15px; font-weight: 600">Change</span>
+</button>
+<div class="pour">
+<svg viewBox="0 0 170 245" role="img" aria-label="Carafe under three dosing tips" >
+<defs><clipPath id="jugA"><path d="M52 62V88C52 112 20 122 20 162V222Q20 238 36 238H134Q150 238 150 222V162C150 122 118 112 118 88V62Z"></path></clipPath></defs>
+<rect x="48" y="0" width="12" height="34" rx="4" fill="#2B3A8C"></rect><rect x="79" y="0" width="12" height="34" rx="4" fill="#E8772E"></rect><rect x="110" y="0" width="12" height="34" rx="4" fill="#67B9BD"></rect>
+<rect x="0" data-svg-y="{{ waterY }}" width="170" height="245" fill="#BBD9E6" clip-path="url(#jugA)"></rect>
+<path d="M46 60H124M52 62V88C52 112 20 122 20 162V222Q20 238 36 238H134Q150 238 150 222V162C150 122 118 112 118 88V62" fill="none" stroke="#12212B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; color: #51626D">Water in the carafe</div>
+<div style="display: flex; align-items: baseline; gap: 5px; white-space: nowrap"><span style="font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: -0.03em">{{ volume }}</span><span style="font-size: 18px; font-weight: 600">ml</span></div>
+<div style="display: flex; gap: 8px">
+<button type="button" aria-label="50 ml less" onClick="{{ less }}" style="flex: 1; height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 24px; font-weight: 500">−</button>
+<button type="button" aria-label="50 ml more" onClick="{{ more }}" style="flex: 1; height: 48px; border: 0; border-radius: 14px; background: #FFFFFF; font-size: 24px; font-weight: 500">+</button>
+</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{ presets }}" as="p"><button type="button" onClick="{{ p.pick }}" style="flex: 1; height: 44px; padding: 0; border: 0; border-radius: 12px; font-size: 14px; font-weight: 600; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button></sc-for>
+</div>
+</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px">
+<sc-for list="{{ minerals }}" as="m">
+<div class="doserow" style="height: 42px; display: flex; align-items: center; gap: 10px; border-top: {{ m.rule }}">
+<div style="width: 12px; height: 20px; border-radius: 4px; background: {{ m.color }}"></div>
+<div style="flex: 1; font-weight: 500">{{ m.name }}</div>
+<div style="font-size: 14px; color: #51626D">{{ m.ppm }} ppm</div>
+<div style="width: 74px; text-align: right; font-size: 17px; font-weight: 600">{{ m.ml }} ml</div>
+</div>
+</sc-for>
+</div>
+<div class="stick go"><div style="font-size: 14px; color: #40525D; min-height: 37px; display: flex; align-items: center">{{ doseNote }}</div>
+<button type="button" onClick="{{ start }}" disabled="{{ cannotStart }}" style="width: 100%; height: 56px; flex: none; border: 0; border-radius: 18px; background: {{ startBg }}; color: {{ startFg }}; font-size: 18px; font-weight: 600">{{ startLabel }}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isRun }}">
+<div class="screen" style=" display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">{{ runTitle }}</h1>
+<div style="font-size: 16px; color: #40525D">{{ runSub }}</div>
+</div>
+<div class="jug">
+<svg viewBox="0 0 170 245" role="img" aria-label="Carafe being dosed">
+<defs><clipPath id="jugB"><path d="M52 62V88C52 112 20 122 20 162V222Q20 238 36 238H134Q150 238 150 222V162C150 122 118 112 118 88V62Z"></path></clipPath></defs>
+<rect x="0" data-svg-y="{{ waterY }}" width="170" height="245" fill="#BBD9E6" clip-path="url(#jugB)"></rect>
+<rect x="52" y="30" width="4" data-svg-height="{{ streamH }}" fill="#2B3A8C" data-svg-opacity="{{ flow0 }}"></rect><rect x="83" y="30" width="4" data-svg-height="{{ streamH }}" fill="#E8772E" data-svg-opacity="{{ flow1 }}"></rect><rect x="114" y="30" width="4" data-svg-height="{{ streamH }}" fill="#67B9BD" data-svg-opacity="{{ flow2 }}"></rect>
+<rect x="48" y="0" width="12" height="34" rx="4" fill="#2B3A8C"></rect><rect x="79" y="0" width="12" height="34" rx="4" fill="#E8772E"></rect><rect x="110" y="0" width="12" height="34" rx="4" fill="#67B9BD"></rect>
+<path d="M46 60H124M52 62V88C52 112 20 122 20 162V222Q20 238 36 238H134Q150 238 150 222V162C150 122 118 112 118 88V62" fill="none" stroke="#12212B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 6px 16px">
+<sc-for list="{{ minerals }}" as="m">
+<div style="padding: 11px 0 13px; display: flex; flex-direction: column; gap: 8px; border-top: {{ m.rule }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600">{{ m.name }}</span><span style="font-size: 15px; color: #40525D">{{ m.gone }} of {{ m.ml }} ml</span></div>
+<div style="height: 8px; border-radius: 4px; background: #DCE5E9; overflow: hidden"><div style="height: 8px; width: {{ m.pct }}; background: {{ m.color }}"></div></div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ isDosing }}">
+<button type="button" onClick="{{ stop }}" style="height: 116px; flex: none; border: 0; border-radius: 24px; background: #C4281C; color: #FFFFFF; font-size: 28px; font-weight: 700">Stop</button>
+</sc-if>
+<sc-if value="{{ isStopped }}">
+<div style="display: flex; flex-direction: column; gap: 10px; flex: none">
+<button type="button" onClick="{{ resume }}" style="height: 56px; border: 0; border-radius: 18px; background: #12212B; color: #FFFFFF; font-size: 18px; font-weight: 600">Dispense the remaining {{ remaining }} ml</button>
+<button type="button" onClick="{{ finish }}" style="height: 50px; border: 0; border-radius: 18px; background: #FFFFFF; font-size: 17px; font-weight: 600">End this dose</button>
+</div>
+</sc-if>
+<sc-if value="{{ isDone }}">
+<button type="button" onClick="{{ finish }}" style="height: 56px; margin-top: 60px; flex: none; border: 0; border-radius: 18px; background: #12212B; color: #FFFFFF; font-size: 18px; font-weight: 600">Done</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isRecipes }}">
+<div class="screen tabbed" style=" display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px"><h1 tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Recipes</h1><button type="button" onClick="{{ addRecipe }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #12212B; color: #FFFFFF; font-size: 15px; font-weight: 600">New recipe</button></div>
+<div style="font-size: 14px; color: #40525D">Targets in ppm as CaCO₃</div>
+<sc-for list="{{ recipeList }}" as="r">
+<div style="background: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex: none">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-size: 18px; font-weight: 600">{{ r.name }}</span><span style="font-size: 14px; color: #51626D">{{ r.tag }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ r.bars }}" as="b"><div style="display: flex; flex-direction: column; gap: 5px"><div style="height: 8px; border-radius: 4px; background: #DCE5E9; overflow: hidden"><div style="height: 8px; width: {{ b.w }}; background: {{ b.color }}"></div></div><div style="font-size: 13px; color: #40525D">{{ b.short }} <span style="font-weight: 600; color: #12212B">{{ b.v }}</span></div></div></sc-for>
+</div>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{ r.use }}" style="flex: 1; height: 44px; border: 0; border-radius: 13px; background: #DCE8ED; font-size: 15px; font-weight: 600">Use</button><button type="button" onClick="{{ r.edit }}" style="flex: 1; height: 44px; border: 0; border-radius: 13px; background: #EEF2F4; font-size: 15px; font-weight: 600">Edit</button></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isEdit }}">
+<div class="screen" style=" display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" onClick="{{ goRecipes }}" style="height: 44px; padding: 0 12px 0 0; border: 0; background: none; font-size: 17px; font-weight: 500">Cancel</button></div>
+<h1 tabindex="-1" style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Edit recipe</h1>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="rname" style="font-size: 14px; color: #40525D">Name</label><input id="rname" type="text" value="{{ draftName }}" onInput="{{ setName }}" style="height: 50px; box-sizing: border-box; width: 100%; border: 1px solid #A9B8C0; border-radius: 14px; background: #FFFFFF; padding: 0 14px; font-size: 17px"></div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 4px 16px">
+<sc-for list="{{ draftRows }}" as="d">
+<div style="height: 84px; display: flex; align-items: center; gap: 12px; border-top: {{ d.rule }}">
+<div style="width: 12px; height: 32px; border-radius: 4px; background: {{ d.color }}"></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">{{ d.name }}</div><div style="font-size: 13px; color: #51626D">{{ d.salt }}</div></div>
+<button type="button" aria-label="{{ d.lessLabel }}" onClick="{{ d.less }}" style="width: 44px; height: 44px; border: 0; border-radius: 13px; background: #EEF2F4; font-size: 22px">−</button>
+<div style="width: 40px; text-align: center; font-size: 22px; font-weight: 700">{{ d.v }}</div>
+<button type="button" aria-label="{{ d.moreLabel }}" onClick="{{ d.more }}" style="width: 44px; height: 44px; border: 0; border-radius: 13px; background: #EEF2F4; font-size: 22px">+</button>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 14px; color: #40525D">Targets in ppm as CaCO₃</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #DCE8ED; border-radius: 16px; padding: 14px 16px"><div style="font-size: 14px; color: #40525D">Total hardness</div><div style="font-size: 28px; font-weight: 700">{{ draftHard }} ppm</div></div>
+<div style="background: #DCE8ED; border-radius: 16px; padding: 14px 16px"><div style="font-size: 14px; color: #40525D">Alkalinity</div><div style="font-size: 28px; font-weight: 700">{{ draftAlk }} ppm</div></div>
+</div>
+<div style="flex: 1"></div>
+<button class="stick" type="button" onClick="{{ saveDraft }}" style="height: 56px; flex: none; border: 0; border-radius: 18px; background: #12212B; color: #FFFFFF; font-size: 18px; font-weight: 600">Save recipe</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isBottles }}">
+<div class="screen tabbed" style=" display: flex; flex-direction: column; gap: 14px;">
+<h1 tabindex="-1" style="margin: 0; font-size: 32px; line-height: 44px; font-weight: 700; letter-spacing: -0.02em">Bottles</h1>
+<sc-for list="{{ minerals }}" as="m">
+<div style="background: #FFFFFF; border-radius: 18px; padding: 16px; display: flex; gap: 16px; flex: none">
+<div style="width: 58px; flex: none; display: flex; flex-direction: column; align-items: center"><div style="width: 26px; height: 14px; border-radius: 4px 4px 0 0; background: #12212B"></div><div style="width: 58px; height: 124px; box-sizing: border-box; border: 2.5px solid #12212B; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: {{ m.fill }}; background: {{ m.color }}"></div></div></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 18px; font-weight: 600">{{ m.name }}</div>
+<div style="font-size: 14px; color: #51626D">{{ m.salt }}, {{ m.gl }} g/L</div>
+<div style="font-size: 15px; font-weight: 600; margin-top: 4px">{{ m.leftText }}</div>
+<div style="font-size: 14px; color: #40525D">{{ m.batches }}</div>
+<div style="flex: 1"></div>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{ m.refill }}" style="flex: 1; height: 44px; padding: 0; border: 0; border-radius: 13px; background: {{ m.refillBg }}; color: {{ m.refillFg }}; font-size: 15px; font-weight: 600">Refilled</button><button type="button" onClick="{{ m.calibrate }}" style="flex: 1; height: 44px; padding: 0; border: 0; border-radius: 13px; background: #EEF2F4; font-size: 15px; font-weight: 600">Calibrate</button></div>
+</div>
+</div>
+</sc-for>
+<div style="font-size: 14px; color: #40525D">Levels are estimates, counted from what the pumps have dispensed.</div>
+<button type="button" onClick="{{ reset }}" style="min-height: 44px; flex: none; border: 0; background: none; font-size: 15px; font-weight: 600">Reset the demo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCal }}">
+<div class="screen" style=" display: flex; flex-direction: column; gap: 18px">
+<div><button type="button" onClick="{{ goBottles }}" style="height: 44px; padding: 0 12px 0 0; border: 0; background: none; font-size: 17px; font-weight: 500">Cancel</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 tabindex="-1" style="margin: 0; font-size: 32px; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em">{{ calTitle }}</h1><div style="display: flex; align-items: center; gap: 8px; font-size: 15px; color: #40525D"><div style="width: 12px; height: 18px; border-radius: 4px; background: {{ calColor }}"></div>{{ calStepText }}</div></div>
+<div style="font-size: 17px; line-height: 1.45">{{ calBody }}</div>
+<sc-if value="{{ calWeigh }}">
+<div style="background: #FFFFFF; border-radius: 20px; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><button type="button" aria-label="0.05 g less" onClick="{{ gLess }}" style="width: 56px; height: 56px; border: 0; border-radius: 16px; background: #EEF2F4; font-size: 26px">−</button><div style="font-size: 44px; font-weight: 700; letter-spacing: -0.03em">{{ grams }} g</div><button type="button" aria-label="0.05 g more" onClick="{{ gMore }}" style="width: 56px; height: 56px; border: 0; border-radius: 16px; background: #EEF2F4; font-size: 26px">+</button></div>
+<div style="border-top: 1px solid #DCE5E9; padding-top: 14px; display: flex; justify-content: space-between"><span style="color: #40525D">Pump delivered</span><span style="font-weight: 600">{{ calMl }} ml</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #40525D">Compared with 10 ml</span><span style="font-weight: 600">{{ calErr }}</span></div>
+</div>
+</sc-if>
+<sc-if value="{{ calRunStep }}">
+<button type="button" onClick="{{ calRun }}" style="height: 120px; border: 0; border-radius: 20px; background: #FFFFFF; font-size: 20px; font-weight: 600">{{ calRunLabel }}</button>
+</sc-if>
+<div style="flex: 1"></div>
+<button class="stick" type="button" onClick="{{ calNext }}" disabled="{{ calBlocked }}" style="height: 56px; flex: none; border: 0; border-radius: 18px; background: {{ calNextBg }}; color: {{ calNextFg }}; font-size: 18px; font-weight: 600">{{ calNextLabel }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showTabs }}">
+<nav aria-label="Main">
+<sc-for list="{{ tabs }}" as="t"><button type="button" onClick="{{ t.go }}" aria-current="{{ t.current }}" style="flex: 1; height: 48px; border: 0; border-radius: 14px; background: {{ t.bg }}; color: {{ t.fg }}; font-size: 15px; font-weight: 600">{{ t.label }}</button></sc-for>
+</nav>
+</sc-if>
+</template>
+<script>
+{
+// ---- Drawing: fills the template from renderVals() and patches only what changed ----
+const app = document.getElementById('app'), tpl = document.getElementById('screens');
+const look = (path, scope) => path.split('.').reduce((o, k) => o?.[k], scope);
+const HOLE = /\{\{\s*([\w.]+)\s*\}\}/g, WHOLE = /^\{\{\s*([\w.]+)\s*\}\}$/;
+const fill = (text, scope) => text.replace(HOLE, (_, p) => look(p, scope) ?? '');
+function make(node, scope, out) {
+  if (node.nodeType === 3) { if (node.data.trim()) out.append(fill(node.data, scope)); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName, kids = (sc, to) => node.childNodes.forEach((n) => make(n, sc, to));
+  const value = (name) => look(node.getAttribute(name).match(WHOLE)[1], scope);
+  if (tag === 'sc-if') { if (value('value')) kids(scope, out); return; }
+  if (tag === 'sc-for') { for (const item of value('list')) kids({ ...scope, [node.getAttribute('as')]: item }, out); return; }
+  const el = document.createElementNS(node.namespaceURI, node.tagName.toLowerCase() === tag ? tag : node.tagName);
+  el.on = {};
+  for (const { name, value: raw } of node.attributes) {
+    const whole = raw.match(WHOLE), v = whole ? look(whole[1], scope) : fill(raw, scope);
+    if (name.startsWith('on')) el.on[name.slice(2)] = v;
+    else if (v !== false && v != null) el.setAttribute(name.replace('data-svg-', ''), v === true ? '' : v);
+  }
+  kids(scope, el);
+  out.append(el);
+}
+function patch(old, next) {
+  if (old.nodeType !== next.nodeType || old.nodeName !== next.nodeName) { old.replaceWith(next); return; }
+  if (old.nodeType === 3) { if (old.data !== next.data) old.data = next.data; return; }
+  old.on = next.on;
+  for (const { name } of [...old.attributes]) if (!next.hasAttribute(name)) old.removeAttribute(name);
+  for (const { name, value } of [...next.attributes]) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  if (old.localName === 'input' && old.value !== next.value) old.value = next.value;
+  patchKids(old, next);
+}
+function patchKids(old, next) {
+  const a = [...old.childNodes], b = [...next.childNodes];
+  b.forEach((n, i) => (a[i] ? patch(a[i], n) : old.append(n)));
+  a.slice(b.length).forEach((n) => n.remove());
+}
+for (const type of ['click', 'input']) app.addEventListener(type, (e) => {
+  for (let el = e.target; el && el !== app; el = el.parentNode) if (el.on?.[type]) { if (!el.disabled) el.on[type](e); return; }
+});
+class View {
+  setState(change) { Object.assign(this.state, change); this.draw(); }
+  draw() {
+    const next = document.createElement('main'), screen = this.state.screen, moved = this.shown && this.shown !== screen;
+    tpl.content.childNodes.forEach((n) => make(n, this.renderVals(), next));
+    if (this.shown === screen) patchKids(app, next); else app.replaceChildren(...next.childNodes);
+    this.shown = screen;
+    if (moved) app.querySelector('h1')?.focus({ preventScroll: true });
+    save(this.state);
+  }
+}
+
+// ---- The app ----
+const MIN = [
+  { name: 'Magnesium', short: 'Mg', salt: 'MgSO₄·7H₂O', gl: '24.6', color: '#2B3A8C' },
+  { name: 'Calcium', short: 'Ca', salt: 'CaCl₂·2H₂O', gl: '14.7', color: '#E8772E' },
+  { name: 'Bicarbonate', short: 'Alk', salt: 'NaHCO₃', gl: '16.8', color: '#67B9BD' }
+];
+const STRENGTH = 10000; // ppm as CaCO3 in each bottle (100 ppm at x100)
+const RATE = 0.83; // ml per second, about 50 ml/min
+const CAP = 500;
+class Component extends View {
+  state = {
+    screen: 'dose', online: true, volume: 1000, sel: 0, given: null, left: [410, 335, 62], draft: null, editing: 0,
+    recipes: [{ name: 'Example: balanced', t: [50, 50, 40] }, { name: 'Example: magnesium only', t: [80, 0, 40] }, { name: 'Example: soft', t: [30, 20, 25] }],
+    calCh: 0, calStep: null, calRan: false, grams: 9.9
+  };
+  screen() { return this.state.screen; }
+  doses() {
+    const t = this.state.recipes[this.state.sel].t;
+    const sum = t.reduce((a, c) => a + c / STRENGTH, 0);
+    const V = this.state.volume / (1 - sum);
+    return t.map((c) => (c / STRENGTH) * V);
+  }
+  total() { return this.doses().reduce((a, b) => a + b, 0); }
+  given() { return this.state.given ?? 0; }
+  run(from) {
+    clearInterval(this.timer);
+    this.setState({ screen: 'dosing', given: from });
+    const t0 = Date.now(), total = this.total();
+    this.timer = setInterval(() => {
+      const g = Math.min(total, from + ((Date.now() - t0) / 1000) * RATE);
+      if (g >= total) { clearInterval(this.timer); this.setState({ given: total, screen: 'done' }); }
+      else this.setState({ given: g });
+    }, 100);
+  }
+  split(g) { let r = g; return this.doses().map((d) => { const x = Math.min(d, Math.max(0, r)); r -= d; return x; }); }
+  renderVals() {
+    const s = this.state, scr = this.screen(), go = (screen) => () => this.setState({ screen });
+    const doses = this.doses(), total = this.total(), given = this.given(), parts = this.split(given);
+    const recipe = s.recipes[s.sel], online = s.online;
+    const active = doses.findIndex((d, i) => d > 0 && parts[i] < d - 1e-9);
+    const short = doses.findIndex((d, i) => d > s.left[i]);
+    const small = MIN.filter((m, i) => doses[i] > 0 && doses[i] < 2).map((m) => m.name.toLowerCase());
+    const cannotStart = !online || short >= 0 || total <= 0;
+    const f2 = (n) => n.toFixed(2), rule = (i) => (i ? '1px solid #DCE5E9' : '0');
+    const waterY = 238 - 26 - (s.volume / 1500) * 120;
+    const minerals = MIN.map((m, i) => {
+      const low = s.left[i] < 100, n = doses[i] > 0 ? Math.floor(s.left[i] / doses[i]) : 0;
+      return { ...m, rule: rule(i), ppm: recipe.t[i], ml: f2(doses[i]), gone: f2(parts[i]),
+        pct: (doses[i] ? (parts[i] / doses[i]) * 100 : 0) + '%', fill: (s.left[i] / CAP) * 100 + '%',
+        leftText: (low ? 'Low: about ' : 'About ') + Math.round(s.left[i]) + ' ml left',
+        batches: doses[i] > 0 ? 'Enough for ' + n + ' more at ' + s.volume + ' ml' : 'Not used in this recipe',
+        refillBg: low ? '#12212B' : '#EEF2F4', refillFg: low ? '#FFFFFF' : '#12212B',
+        refill: () => this.setState({ left: s.left.map((v, j) => (j === i ? CAP : v)) }),
+        calibrate: () => this.setState({ screen: 'calibrate', calCh: i, calStep: 0, calRan: false, grams: 9.9 }) };
+    });
+    const secs = Math.max(1, Math.ceil((total - given) / RATE));
+    const runTitle = scr === 'done' ? 'Now give it a stir' : scr === 'stopped' ? 'Stopped' : 'Adding ' + (MIN[active] || MIN[0]).name.toLowerCase();
+    const runSub = scr === 'done' ? f2(total) + ' ml added to ' + s.volume + ' ml of water' : scr === 'stopped' ? 'The pumps are off. ' + f2(given) + ' of ' + f2(total) + ' ml went in.' : 'About ' + secs + ' seconds left';
+    const draft = s.draft ?? { name: s.recipes[0].name, t: s.recipes[0].t };
+    const setT = (i, d) => () => this.setState({ draft: { ...draft, t: draft.t.map((v, j) => (j === i ? Math.max(0, Math.min(200, v + d)) : v)) } });
+    const step = s.calStep ?? 0, ch = MIN[s.calCh], calMl = s.grams / 1.01, err = (calMl / 10 - 1) * 100;
+    const blocked = step < 2 && !s.calRan;
+    const doseNote = !online ? 'Dosis is out of reach. Check that it is switched on and nearby.'
+      : short >= 0 ? 'Not enough ' + MIN[short].name.toLowerCase() + ' left. Refill the bottle first.'
+      : small.length ? 'Doses under 2 ml are less accurate (' + small.join(', ') + '). Use more water if you can.'
+      : 'Put ' + s.volume + ' ml of water under the tips first.';
+    return {
+      isDose: scr === 'dose', isRun: ['dosing', 'stopped', 'done'].includes(scr), isDosing: scr === 'dosing', isStopped: scr === 'stopped', isDone: scr === 'done',
+      isRecipes: scr === 'recipes', isEdit: scr === 'edit', isBottles: scr === 'bottles', isCal: scr === 'calibrate', showTabs: ['dose', 'recipes', 'bottles'].includes(scr),
+      goRecipes: go('recipes'), goBottles: go('bottles'),
+      linkText: online ? 'Connected (demo)' : 'Not connected',
+      linkHint: online ? 'Connected. Demo: switch the machine off' : 'Not connected. Demo: switch the machine on',
+      toggleLink: () => this.setState({ online: !online }), reset: () => this.setState(new Component().state), linkFill: online ? '#12212B' : 'transparent',
+      recipeName: recipe.name, hardness: recipe.t[0] + recipe.t[1], alk: recipe.t[2], volume: s.volume, minerals, waterY, doseNote, cannotStart,
+      less: () => this.setState({ volume: Math.max(100, s.volume - 50) }), more: () => this.setState({ volume: Math.min(1500, s.volume + 50) }),
+      presets: [250, 500, 1000].map((v) => ({ label: v === 1000 ? '1 L' : String(v), pick: () => this.setState({ volume: v }), bg: v === s.volume ? '#12212B' : '#FFFFFF', fg: v === s.volume ? '#FFFFFF' : '#12212B' })),
+      startLabel: 'Dispense ' + f2(total) + ' ml', startBg: cannotStart ? '#CBD6DB' : '#12212B', startFg: cannotStart ? '#40525D' : '#FFFFFF',
+      start: () => { if (!cannotStart) this.run(0); },
+      runTitle, runSub, streamH: Math.max(0, waterY - 28), flow0: scr === 'dosing' && active === 0 ? 1 : 0, flow1: scr === 'dosing' && active === 1 ? 1 : 0, flow2: scr === 'dosing' && active === 2 ? 1 : 0,
+      stop: () => { clearInterval(this.timer); this.setState({ screen: 'stopped', given }); }, resume: () => this.run(given), remaining: f2(total - given),
+      finish: () => this.setState({ screen: 'dose', given: null, left: s.left.map((v, i) => Math.max(0, v - parts[i])) }),
+      recipeList: s.recipes.map((r, i) => ({ name: r.name, tag: i === s.sel ? 'In use' : '', bars: MIN.map((m, j) => ({ short: m.short, color: m.color, v: r.t[j], w: Math.min(100, r.t[j]) + '%' })),
+        use: () => this.setState({ sel: i, screen: 'dose' }), edit: () => this.setState({ screen: 'edit', editing: i, draft: { name: r.name, t: r.t } }) })),
+      addRecipe: () => this.setState({ screen: 'edit', editing: s.recipes.length, draft: { name: 'New recipe', t: [50, 50, 40] } }),
+      draftName: draft.name, setName: (e) => this.setState({ draft: { ...draft, name: e.target.value } }), draftHard: draft.t[0] + draft.t[1], draftAlk: draft.t[2],
+      draftRows: MIN.map((m, i) => ({ ...m, rule: rule(i), v: draft.t[i], less: setT(i, -5), more: setT(i, 5), lessLabel: 'Less ' + m.name.toLowerCase(), moreLabel: 'More ' + m.name.toLowerCase() })),
+      saveDraft: () => { const rs = s.recipes.slice(); rs[s.editing] = { name: draft.name.trim() || 'Untitled recipe', t: draft.t }; this.setState({ recipes: rs, screen: 'recipes' }); },
+      calTitle: ['Fill the tube', 'Dispense a test dose', 'Enter the weight'][step], calStepText: ch.name + ' pump, step ' + (step + 1) + ' of 3', calColor: ch.color,
+      calBody: ['Hold a cup under the ' + ch.name.toLowerCase() + ' tip. Run the pump until the liquid comes out without bubbles.', 'Put an empty cup on your scale and set it to zero. Move it under the tip, then dispense.', 'Weigh the cup again and enter what the scale shows.'][step],
+      calRunStep: step < 2, calWeigh: step === 2, calRun: () => this.setState({ calRan: true }), calBlocked: blocked,
+      calRunLabel: step === 0 ? (s.calRan ? 'Run for 2 more seconds' : 'Run for 2 seconds') : (s.calRan ? '10 ml dispensed' : 'Dispense 10 ml'),
+      calNextLabel: step === 2 ? 'Save calibration' : step === 0 ? 'No more bubbles' : 'Next', calNextBg: blocked ? '#CBD6DB' : '#12212B', calNextFg: blocked ? '#40525D' : '#FFFFFF',
+      calNext: () => { if (!blocked) this.setState(step === 2 ? { screen: 'bottles' } : { calStep: step + 1, calRan: false }); },
+      grams: f2(s.grams), gLess: () => this.setState({ grams: Math.max(5, s.grams - 0.05) }), gMore: () => this.setState({ grams: Math.min(15, s.grams + 0.05) }),
+      calMl: f2(calMl), calErr: Math.abs(err) < 0.05 ? 'Exact' : Math.abs(err).toFixed(1) + '% ' + (err < 0 ? 'low' : 'high'),
+      tabs: [['dose', 'Dose'], ['recipes', 'Recipes'], ['bottles', 'Bottles']].map(([id, label]) => ({ label, go: go(id), current: id === scr ? 'page' : 'false', bg: id === scr ? '#DCE8ED' : '#FFFFFF', fg: id === scr ? '#12212B' : '#51626D' }))
+    };
+  }
+}
+
+// ---- Remembering recipes, volume and bottle levels in this browser ----
+const KEY = 'dosis-demo-1';
+function save({ recipes, sel, volume, left }) { try { localStorage.setItem(KEY, JSON.stringify({ recipes, sel, volume, left })); } catch {} }
+function saved() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }
+const three = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+const usable = (d) => Array.isArray(d.recipes) && d.recipes[d.sel] && d.recipes.every((r) => typeof r.name === 'string' && three(r.t)) && three(d.left) && Number.isFinite(d.volume);
+const view = new Component(), hot = window.claude?.hot;
+hot?.snapshot?.(() => view.state);
+function start(kept) {
+  const d = kept && usable(kept) ? kept : saved();
+  if (usable(d)) Object.assign(view.state, d);
+  if (view.state.screen === 'dosing') view.state.screen = 'stopped'; // never restart pumps by itself
+  view.draw();
+}
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>
