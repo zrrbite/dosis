@@ -1,0 +1,32 @@
+partdown 3
+part "Pump plate" {
+  material "PETG"
+  color "#c8704b"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // rough: sizes of a similar 27 mm pump, not measured on the real one. The slots allow for that.
+  param motor_d = 29 mm in 20..44 mm "Motor opening"
+  param hole_gap = 49 mm in 34..53 mm "Distance between pump holes"
+  param slot_play = 4 mm in 0..8 mm "Length of the slots"
+  param screw_d = 2.9 mm in 2.4..4.5 mm "Pump screw holes"
+  param t = 4 mm in 3..6 mm "Plate thickness"
+
+  // This plate alone fits the pump, so a different pump changes nothing else
+  sketch plan on xy {
+    plate = rect(68 mm, 62 mm, corner: 4 mm)
+    bore = circle(d: motor_d)
+    right_slot = slot(from: [hole_gap / 2 - slot_play / 2, 0], to: [hole_gap / 2 + slot_play / 2, 0], width: screw_d)
+    left_slot = slot(from: [-hole_gap / 2 - slot_play / 2, 0], to: [-hole_gap / 2 + slot_play / 2, 0], width: screw_d)
+    outline = plate - bore - right_slot - left_slot
+  }
+  plate = extrude(plan, t)
+  // The same four screws for every pump
+  corner_holes = hole(plate.top, at: grid(center: [0, 0], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
+  soft_front = chamfer(edges(plate.top, plate.sides), 0.8 mm)
+
+  frame print_bed = place(plate.bottom, at: [0, 0])
+  frame back = place(plate.bottom, at: [0, 0])
+  frame front = place(plate.top, at: [0, 0])
+  frame screws = axis(corner_holes, at: plate.top)
+}

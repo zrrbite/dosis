@@ -1,0 +1,68 @@
+partdown 3
+part "Spout arm" {
+  material "PETG"
+  color "#c8704b"
+  made by print(walls: 4, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use panel = part("panel.part")
+  param rise = 38 mm in 0..70 mm "Length of the slope"
+
+  let hose = panel.hose_od
+  let step = panel.step
+  let e = panel.hw
+  let lane = panel.lane
+  let yb = panel.y0 + panel.t
+  let t = 5 mm
+  let r = 3 * step
+  let c = 0.7071
+  let wide = 3 * step + 4 mm
+  // The middle hose's way: along the panel, up a slope, over and down
+  let a1 = [e + 2 mm, lane]
+  let a2 = [e + 2 mm + r * c, lane + r * (1 - c)]
+  let a3 = [a2[0] + rise * c, a2[1] + rise * c]
+  let mid2 = [a3[0] + r * c, a3[1] - r * c]
+  let a4 = [mid2[0] + r, mid2[1]]
+  let a5 = [a4[0], a4[1] - 14 mm]
+
+  // A gooseneck, wide enough for the three hoses side by side
+  sketch neck_plan on xz(-yb - t) {
+    outline = stroke([e - 50 mm, lane], line(a1), arc(a2, center: [e + 2 mm, lane + r], way: ccw), line(a3), arc(a4, center: mid2, way: cw), line(a5), width: wide)
+  }
+  neck = extrude(neck_plan, t)
+  // Raised edges stiffen it and guide the hoses
+  sketch edge_plan on xz(-yb) {
+    outer = stroke(a1, arc(a2, center: [e + 2 mm, lane + r], way: ccw), line(a3), arc(a4, center: mid2, way: cw), line(a5), width: wide)
+    inner = stroke(a1, arc(a2, center: [e + 2 mm, lane + r], way: ccw), line(a3), arc(a4, center: mid2, way: cw), line(a5), width: wide - 6 mm)
+    outline = outer - inner
+  }
+  raised_edges = extrude(edge_plan, 4 mm)
+
+  // Clips on the slope and at the outlet keep the three hoses apart
+  let m = [(a2[0] + a3[0]) / 2, (a2[1] + a3[1]) / 2]
+  sketch clip_plan on xz(-yb - 1 mm) {
+    slope_clip = rect(10 mm, wide - 3 mm, center: m, turn: 45 deg)
+    end_clip = rect(wide - 3 mm, 12.6 mm, center: [a4[0], a5[1] + 6.3 mm])
+    outline = slope_clip + end_clip
+  }
+  clips = extrude(clip_plan, 1 mm + hose + 7 mm)
+  let groove = formula(u, v, is: circle(d: hose + 0.3 mm, center: [u, v]) + rect(20 mm, hose * 0.84, center: [u - 10 mm, v]) + polygon([[u - hose * 0.62, v], [u - hose * 0.62 - 6 mm, v - 6 mm], [u - hose * 0.62 - 6 mm, v + 6 mm]]))
+  sketch slope_lanes on place(origin: [m[0], yb - 3.5 mm - hose, m[1]], z: [1, 0, 1], x: [0, 1, 0]) {
+    low = groove(0, -step)
+    middle = groove(0, 0)
+    high = groove(0, step)
+  }
+  slope_grooves = cut(slope_lanes, depth: 14 mm, both: true)
+  sketch end_lanes on place(origin: [a4[0], yb - 3.5 mm - hose, a5[1] + 7 mm], z: [0, 0, 1], x: [0, 1, 0]) {
+    low = groove(0, -step)
+    middle = groove(0, 0)
+    high = groove(0, step)
+  }
+  end_grooves = cut(end_lanes, depth: 18 mm, both: true)
+
+  // Three M3 screws through the panel
+  screws = hole(neck.front, at: panel.arm_points, d: 3.4 mm)
+
+  frame print_bed = place(neck.back, at: [0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

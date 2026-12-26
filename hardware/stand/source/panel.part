@@ -1,0 +1,85 @@
+partdown 3
+part "Back panel" {
+  material "PETG"
+  color "#ece5d8"
+  made by print(walls: 4, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use base = part("base.part")
+  param hose_od = 4 mm in 3..8 mm "Hose outside diameter"
+  param pump_z = 130 mm in 115..170 mm "Pump height"
+  param t = 5 mm in 4..8 mm "Panel thickness"
+
+  let p = base.pitch
+  let hw = base.half_in - 0.3 mm
+  let z0 = base.floor_t
+  let y0 = base.panel_y
+  let top = pump_z + 78 mm
+  let step = hose_od + 6 mm
+  let lane = pump_z + 58 mm
+  let rib_t = 4 mm
+
+  // The panel stands across all three bays, with an opening for each motor
+  sketch panel_plan on xz(-y0 - t) {
+    sheet = rect(2 * hw, top - z0, center: [0, (top + z0) / 2], corner: [2 mm, 2 mm, 14 mm, 14 mm])
+    motor_windows = repeat(rect(56 mm, 44 mm, center: [0, pump_z], corner: 5 mm), at: [[-p, 0], [0, 0], [p, 0]])
+    cable_windows = repeat(rect(48 mm, pump_z - 78 mm, center: [0, (pump_z + 30 mm) / 2 - 24 mm], corner: 10 mm), at: [[-p, 0], [0, 0], [p, 0]])
+    outline = sheet - motor_windows - cable_windows
+  }
+  panel = extrude(panel_plan, t)
+
+  // Four tapering ribs stop the panel from leaning, and shield the pump heads
+  sketch rib_plan on yz(-hw) {
+    side = polygon([[y0 + 1 mm, z0], [y0 - 22 mm, z0], [y0 - 22 mm, 50 mm], [y0 - 4 mm, pump_z + 38 mm], [y0 + 1 mm, pump_z + 38 mm]], corner: [0, 0, 30 mm, 2 mm, 0])
+  }
+  rib_a = extrude(rib_plan, rib_t)
+  rib_b = repeat(rib_a, at: [[0, 0, 0], [hw - p / 2 - rib_t / 2, 0, 0], [hw + p / 2 - rib_t / 2, 0, 0], [2 * hw - rib_t, 0, 0]])
+
+  // Snap clips: each hose has its own lane, and presses in from the front
+  sketch clip_plan on xz(-y0 - 1 mm) {
+    outline = repeat(rect(10 mm, 3 * step + 2 mm, center: [0, lane], corner: 2 mm), at: [[-hw + 6 mm, 0], [-p / 2, 0], [p / 2, 0], [hw - 6 mm, 0]])
+  }
+  clips = extrude(clip_plan, 1 mm + hose_od + 7 mm)
+  let hose_y = y0 - 3.5 mm - hose_od
+  let groove = formula(u, v, is: circle(d: hose_od + 0.3 mm, center: [u, v]) + rect(20 mm, hose_od * 0.84, center: [u - 10 mm, v]) + polygon([[u - hose_od * 0.62, v], [u - hose_od * 0.62 - 6 mm, v - 6 mm], [u - hose_od * 0.62 - 6 mm, v + 6 mm]]))
+  sketch lane_plan on yz {
+    low = groove(hose_y, lane - step)
+    mid_lane = groove(hose_y, lane)
+    high = groove(hose_y, lane + step)
+  }
+  lanes = cut(lane_plan)
+
+  // Slots for 2.5 mm zip ties above and below every lane
+  sketch tie_plan on panel.front {
+    outline = repeat(rect(3.6 mm, 2 mm), at: grid(center: [0, lane], count: [4, 4], step: [p / 2, step]))
+  }
+  ties = cut(tie_plan)
+  // Slots to tie the motor wires under each pump
+  sketch wire_plan on panel.front {
+    outline = repeat(rect(2 mm, 3.6 mm), at: [[-p - 4 mm, pump_z - 38 mm], [-p + 4 mm, pump_z - 38 mm], [-4 mm, pump_z - 38 mm], [4 mm, pump_z - 38 mm], [p - 4 mm, pump_z - 38 mm], [p + 4 mm, pump_z - 38 mm]])
+  }
+  wire_ties = cut(wire_plan)
+
+  // Four M3 screws hold each pump plate, so another pump needs only a new plate
+  plate_holes_1 = hole(panel.front, at: grid(center: [-p, pump_z], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
+  plate_holes_2 = hole(panel.front, at: grid(center: [0, pump_z], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
+  plate_holes_3 = hole(panel.front, at: grid(center: [p, pump_z], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
+
+  // Holes for the spout arm on either side
+  let arm_points = [[hw - 44 mm, lane + step / 2], [hw - 28 mm, lane - step / 2], [hw - 16 mm, lane + step / 2]]
+  arm_holes = hole(panel.front, at: arm_points, d: 3.4 mm)
+  arm_holes_left = mirror(arm_holes, across: yz)
+
+  // Screws from the base ears
+  frame right_side = place(origin: [hw, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame left_side = place(origin: [-hw, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  side_holes_right = hole(right_side, at: [[y0 - 12 mm, 26 mm], [y0 - 12 mm, 41 mm]], d: 3.4 mm, depth: 6 mm)
+  side_holes_left = hole(left_side, at: [[-y0 + 12 mm, 26 mm], [-y0 + 12 mm, 41 mm]], d: 3.4 mm, depth: 6 mm)
+
+  frame print_bed = place(panel.back, at: [0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame seat_1 = place(panel.front, at: [-p, pump_z])
+  frame seat_2 = place(panel.front, at: [0, pump_z])
+  frame seat_3 = place(panel.front, at: [p, pump_z])
+  frame arm_screws = axis(arm_holes, at: panel.front)
+}

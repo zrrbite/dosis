@@ -1,0 +1,19 @@
+partdown 3
+part "M3 screw and nut" {
+  material "304 stainless"
+  color "#a9adb0"
+  bought
+  designation "ISO 7380 M3 x {length:mm} + ISO 4032 M3"
+  param length = 12 mm in 6..25 mm "Screw length"
+  param grip = 9 mm in 3..20 mm "Thickness it clamps"
+  // rough: head and nut without threads or socket shape
+  sketch head_plan on xy { outline = circle(d: 5.7 mm) - ngon(6, across: 2 mm) }
+  head = extrude(head_plan, 1.65 mm)
+  sketch disc_plan on xy { outline = circle(d: 5.7 mm) }
+  disc = extrude(disc_plan, 0.6 mm)
+  sketch shank_plan on xy { outline = circle(d: 2.95 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch nut_plan on xy(-grip) { outline = ngon(6, across: 5.5 mm) }
+  nut = extrude(nut_plan, 2.4 mm, down: true)
+  frame under_head = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

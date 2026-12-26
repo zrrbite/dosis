@@ -1,0 +1,19 @@
+partdown 3
+part "250 ml bottle" {
+  material "Filled glass bottle" (density: 1300 kg/m3)
+  color "#bcd3d6"
+  mass 500 g
+  com [0, 0, 60 mm]
+  bought
+  // rough: common 250 ml lab bottle, a stand-in until the real one is measured
+  param d = 70 mm in 50..95 mm "Diameter"
+  param h = 143 mm in 80..200 mm "Height with cap"
+  sketch half on xz {
+    outline = path([0, 0], line([d / 2 - 3 mm, 0]), line([d / 2, 3 mm]), line([d / 2, h * 0.6]), spline([[d / 2 - 5 mm, h * 0.68], [18 mm, h * 0.76]]), line([18 mm, h * 0.82]), line([0, h * 0.82]))
+  }
+  glass = revolve(half, axis: y)
+  sketch cap_plan on glass.top { outline = circle(d: 45 mm) - circle(d: 5 mm) }
+  cap = extrude(cap_plan, h * 0.18)
+  color cap "#3f7fb0"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
