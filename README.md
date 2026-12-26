@@ -35,44 +35,50 @@ The concentrates stay apart until they reach the water, because calcium can form
 
 These choices are proposals and may change:
 
-- **Pumps:** three stepper-driven peristaltic pumps, one per mineral (Kamoer KFS-ST is the leading candidate)
-- **Drivers:** TMC2209
+- **Pumps:** three small 12 V DC peristaltic pumps, one per mineral, dosed by run time. Stepper pumps are the fallback if these are not accurate enough
+- **Drivers:** a MOSFET board that switches each pump
 - **Controller:** ESP32 with Bluetooth LE
 - **App:** native iPhone app in SwiftUI
 
 ## Bill of materials
 
-A full three-pump build comes to about 2,000 kr for the priced parts. **Order one pump and one driver first**, for about 850 kr with the shared parts, and check that the pump meets the ±3% goal before buying the other two.
+Doses are about 5 ml or less and can run slowly, so cheap 12 V DC pumps come first. The priced parts cost about **400 kr with pumps you already have**, or about **680 kr with three new ones**.
 
-Prices were checked on 26 December 2026, for delivery in Denmark. They include VAT, except that eBits does not say whether its prices do, and VAT has been added to Danbit's. Euro prices are converted at 7.46 kr.
+Prices were checked on 26 December 2026, for delivery in Denmark. They include VAT, except that eBits does not say whether its prices do, and VAT has been added to Danbit's. Euro prices are converted at 7.46 kr, and the Swedish price at roughly 0.68 kr.
 
-| Part | First order | Full build | Unit price | Shop |
-|---|---|---|---|---|
-| Kamoer KFS-ST stepper pump, 1–65 ml/min | 1 | 3 | €70.69 (527 kr) | [Funduino](https://funduino.com/en/products/kamoer-kfs-st-peristaltic-pump-dosing-pump-with-stepper-motor-1-65ml-min) |
-| TMC2209 V1.2 stepper driver | 1 | 3 | 50 kr | [Filament23D](https://filament23d.dk/da-Da/tmc2209-v1-2-driver-tmc2209-v1-2-driver) |
-| ESP32-DevKitC V4 board, with Bluetooth | 1 | 1 | 65 kr | [eBits](https://ebits.dk/en/products/esp32-devkitc-v4) |
-| 24 V, 3 A power supply, 5.5 mm plug | 1 | 1 | 79 kr | [LEDprodukter](https://ledprodukter.dk/v/24v-stromforsyning-til-led-72w-3a/) |
-| LM2596 step-down converter, set to 5 V for the ESP32 | 1 | 1 | 23 kr | [eBits](https://ebits.dk/en/products/dc-dc-step-down-konverter) |
-| DC socket with screw terminals, 5.5/2.1 mm | 1 | 1 | about 43 kr | [Danbit](https://www.danbit.dk/en/terminal-blocks/13333-terminalblok-dc-hun-55-x-21-mm-terminalblokke.html) |
-| Funduino shipping to Denmark | 1 | 1 | €7.90 (59 kr) | [Funduino](https://funduino.com/en/policies/shipping-policy) |
-| **Total** | **about 850 kr** | **about 2,000 kr** | | |
+| Part | Quantity | Unit price | Shop |
+|---|---|---|---|
+| ESP32-DevKitC V4 board, with Bluetooth | 1 | 65 kr | [eBits](https://ebits.dk/en/products/esp32-devkitc-v4) |
+| 4-channel MOSFET board, works with 3.3 V signals | 1 | 169 SEK (about 115 kr) | [Electrokit](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) |
+| 12 V, 1.5 A power supply, 5.5/2.1 mm plug | 1 | about 156 kr | [Danbit](https://www.danbit.dk/en/power-supplies-power-adapters-atx-ups/9138-12vdc-15amp-18watt-power-adapter-from-110-240vac-plug-55-21mm.html) |
+| DC socket with screw terminals, 5.5/2.1 mm | 1 | about 43 kr | [Danbit](https://www.danbit.dk/en/terminal-blocks/13333-terminalblok-dc-hun-55-x-21-mm-terminalblokke.html) |
+| LM2596 step-down converter, set to 5 V for the ESP32 | 1 | 23 kr | [eBits](https://ebits.dk/en/products/dc-dc-step-down-konverter) |
+| **Total with pumps you already have** | | **about 400 kr** | |
+| New 12 V peristaltic pump, 58 ml/min | 3 | €9.10 (68 kr) | [BerryBase](https://www.berrybase.de/peristaltikpumpe-fuer-fluessigkeiten-12v) |
+| BerryBase shipping to Denmark | 1 | €9.90 (74 kr) | [BerryBase](https://www.berrybase.de/en/footer/information/payment-dispatch/) |
+| **Total with three new pumps** | | **about 680 kr** | |
 
-Ordering in two rounds adds a second Funduino shipping charge. Shipping from the other shops is not included.
+Shipping from the other shops is not included.
 
 Also needed, not priced:
 
-- **Electronics:** one 100 µF capacitor per driver, rated 35 V or more. The common assorted kits often have only 16 V ones at that size, which are unsafe on 24 V.
-- **Stop button:** a latching, normally closed push button for the drivers' enable line, and a 10 kΩ resistor.
+- **Diodes:** one 1N5819 across each pump, striped end to +12 V, unless the MOSFET board already has them.
+- **Stop button:** a latching, normally closed push button in the 12 V line to the pumps.
 - **Wiring:** prototype board, pin headers and hook-up wire.
-- **Tubing:** food-grade silicone or BPT to match the tube fitted in the pump.
+- **Tubing:** food-grade silicone or BPT in the size the pump uses. Neither the pumps on hand nor the BerryBase pump has a confirmed food-safe tube.
 - **Bottles:** three 250 ml lab bottles, about 70 mm across.
-- **Stand:** about 512 g of PETG, M3 screws and nuts, and 2.5 mm zip ties. See [`hardware/stand`](hardware/stand/README.md).
+- **Stand:** about 512 g of PETG, M3 screws and nuts, and 2.5 mm zip ties. See [`hardware/stand`](hardware/stand/README.md). Measure the pumps before printing their plates.
 
-Check before ordering:
+### Is a cheap pump accurate enough?
 
-- **Tube:** ask Funduino which tube is fitted. The pump's manual lists food-contact standards for its silicone and BPT tubes, but the shop page does not name the material.
-- **Voltage:** the shop page lists both 12 V and 24 V, while the manual rates the motor at 24 V. Confirm it before connecting the pump. Set the driver's current limit to no more than 1 A.
-- **Stand:** the pump plate was drawn for a different pump. Do not print the plates until the new pump has been measured.
+Probably, but it has to be measured. In [DFRobot's test](https://www.dfrobot.com/blog-23157.html) of a different small peristaltic pump, 10-second runs of about 12 ml varied by 3.1%, and fixed doses of 20 ml or more by under 0.7%. Its roughly 10% shortfall was steady, which calibration can correct. It did not test 5 ml.
+
+If small doses vary too much, try these in order:
+
+1. Slow the pump down, so each dose runs longer.
+2. Use weaker bottles. At ×50, each dose is about twice as large.
+3. Use a slower pump. The [NKP-DC-S04B](https://www.berrybase.de/en/peristaltikpumpe-nkp-dc-s04b-fuer-fluessigkeiten-12v-schlauch-oe1-0mm) moves 11 ml/min, so 5 ml takes about 27 seconds. It costs €7.90 but was out of stock when checked.
+4. Change to a stepper pump, such as the [Kamoer KFS-ST](https://funduino.com/en/products/kamoer-kfs-st-peristaltic-pump-dosing-pump-with-stepper-motor-1-65ml-min) at €70.69. It also needs a stepper driver and a 24 V supply.
 
 ## Roadmap
 
