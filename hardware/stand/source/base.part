@@ -1,0 +1,91 @@
+partdown 3
+part "Base tray" {
+  material "PETG"
+  color "#ece5d8"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  // rough: 250 ml lab bottle, not yet measured. Everything else follows this size.
+  param bottle_d = 70 mm in 50..95 mm "Bottle diameter"
+  param well_h = 45 mm in 25..70 mm "Height of the bottle wells"
+  param play = 3 mm in 1..6 mm "Play around a bottle"
+  param floor_t = 4 mm in 3..6 mm "Floor thickness"
+  param rim_h = 18 mm in 12..30 mm "Height of the spill rim"
+
+  let ring_t = 3 mm
+  let rim_t = 4 mm
+  let well_d = bottle_d + play
+  let pitch = max(well_d + ring_t, 76 mm)
+  let half_in = pitch + max(well_d / 2 + ring_t - 0.5 mm, 39 mm)
+  let half_out = half_in + rim_t
+  let bottle_y = rim_t + well_d / 2 + ring_t - 0.5 mm
+  let panel_y = bottle_y + well_d / 2 + ring_t + 32.5 mm
+  let depth = panel_y + 53 mm
+  let bays = [[-pitch, bottle_y], [0, bottle_y], [pitch, bottle_y]]
+
+  // One floor under bottles, pumps and motors keeps the weight low and wide
+  sketch floor_plan on xy { outline = rect(2 * half_out, depth, center: [0, depth / 2], corner: 10 mm) }
+  tray_floor = extrude(floor_plan, floor_t)
+  // The rim turns the floor into a tray for spills
+  sketch rim_plan on xy(floor_t) {
+    outer = rect(2 * half_out, depth, center: [0, depth / 2], corner: 10 mm)
+    inner = rect(2 * half_in, depth - 2 * rim_t, center: [0, depth / 2], corner: 6 mm)
+    outline = outer - inner
+  }
+  rim = extrude(rim_plan, rim_h - floor_t)
+
+  // Ears on both sides take the screws that hold the back panel
+  sketch ear_plan on yz(half_in) {
+    ear = polygon([[panel_y - 52 mm, 10 mm], [panel_y + 34 mm, 10 mm], [panel_y + 6 mm, 48 mm], [panel_y - 23 mm, 48 mm]], corner: [0, 0, 6 mm, 6 mm])
+  }
+  ear_right = extrude(ear_plan, rim_t)
+  ear_left = mirror(ear_right, across: yz)
+
+  // Deep wells hold the bottles upright
+  sketch well_plan on xy(floor_t) {
+    discs = repeat(circle(d: well_d + 2 * ring_t), at: bays)
+    bores = repeat(circle(d: well_d), at: bays)
+    outline = discs - bores
+  }
+  wells = extrude(well_plan, well_h)
+  // Front windows show the level and give the fingers a grip
+  sketch window_plan on xz {
+    outline = repeat(rect(34 mm, well_h, center: [0, rim_h + well_h / 2], corner: 8 mm), at: [[-pitch, 0], [0, 0], [pitch, 0]])
+  }
+  windows = cut(window_plan, depth: bottle_y)
+  // Low gaps let a spill run out of the wells into the whole tray
+  sketch drain_plan on xz(-bottle_y) {
+    outline = repeat(rect(12 mm, 6 mm, center: [0, floor_t + 3 mm]), at: [[-pitch, 0], [0, 0], [pitch, 0]])
+  }
+  drains = cut(drain_plan, depth: well_d / 2 + ring_t + 5 mm)
+
+  // A rail behind the panel and blocks in front of its ribs hold it upright
+  sketch rail_plan on xy(floor_t - 1 mm) {
+    rails = repeat(rect(46 mm, 4 mm, center: [0, panel_y + 5.3 mm + 2 mm]), at: [[-pitch, 0], [0, 0], [pitch, 0]])
+    blocks = repeat(rect(14 mm, 4 mm, center: [0, panel_y - 22.3 mm - 2 mm]), at: [[-pitch / 2, 0], [pitch / 2, 0]])
+    outline = rails + blocks
+  }
+  panel_stops = extrude(rail_plan, 11 mm)
+  stop_lead = chamfer(edges(panel_stops.end, panel_stops.sides), 1 mm)
+
+  // Two M3 screws on each side go through ear and panel rib
+  ear_holes_right = hole(ear_right.end, at: [[panel_y - 12 mm, 26 mm], [panel_y - 12 mm, 41 mm]], d: 3.4 mm, depth: 6 mm)
+  ear_holes_left = hole(ear_left.ear_right.end, at: [[-(panel_y - 12 mm), 26 mm], [-(panel_y - 12 mm), 41 mm]], d: 3.4 mm, depth: 6 mm)
+
+  // A name under each bottle, so that they go back in the right place
+  sketch names on xz {
+    mg = text("Mg", height: 7 mm, font: bold, at: [-pitch, 6 mm], align: center)
+    ca = text("Ca", height: 7 mm, font: bold, at: [0, 6 mm], align: center)
+    hco = text("HCO3", height: 7 mm, font: bold, at: [pitch, 6 mm], align: center)
+  }
+  name_cut = cut(names, depth: 0.8 mm)
+  foot_edge = chamfer(edges(tray_floor.bottom, tray_floor.sides), 0.6 mm)
+
+  frame print_bed = place(tray_floor.bottom, at: [0, 0])
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame bottle_1 = place(origin: [-pitch, bottle_y, floor_t], z: [0, 0, 1])
+  frame bottle_2 = place(origin: [0, bottle_y, floor_t], z: [0, 0, 1])
+  frame bottle_3 = place(origin: [pitch, bottle_y, floor_t], z: [0, 0, 1])
+  frame screws_right = axis(ear_holes_right, at: ear_right.end)
+  frame screws_left = axis(ear_holes_left, at: ear_left.ear_right.end)
+}
