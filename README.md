@@ -44,7 +44,7 @@ These choices are proposals and may change:
 
 A full three-pump build comes to about 2,000 kr for the priced parts. **Order one pump and one driver first**, for about 850 kr with the shared parts, and check that the pump meets the ±3% goal before buying the other two.
 
-Prices include VAT and were checked on 26 December 2026, for delivery in Denmark. Euro prices are converted at 7.46 kr.
+Prices were checked on 26 December 2026, for delivery in Denmark. They include VAT, except that eBits does not say whether its prices do, and VAT has been added to Danbit's. Euro prices are converted at 7.46 kr.
 
 | Part | First order | Full build | Unit price | Shop |
 |---|---|---|---|---|
