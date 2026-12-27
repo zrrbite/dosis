@@ -1,0 +1,19 @@
+partdown 3
+part "Arduino Uno" {
+  material "ABS"
+  color "#1f7a8c"
+  mass 25 g
+  bought
+  // rough: outline and connectors only, USB at the +x end
+  sketch board_plan on xy { outline = rect(68.58 mm, 53.34 mm, center: [34.29 mm, 26.67 mm]) - repeat(circle(d: 3.2 mm), at: [[53.34 mm, 2.54 mm], [2.54 mm, 17.78 mm], [2.54 mm, 45.72 mm], [54.61 mm, 50.8 mm]]) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch usb_plan on board.end { outline = rect(16 mm, 12 mm, center: [66.6 mm, 15.24 mm]) }
+  usb = extrude(usb_plan, 11 mm)
+  sketch jack_plan on board.end { outline = rect(14 mm, 9 mm, center: [63 mm, 45.7 mm]) }
+  jack = extrude(jack_plan, 11 mm)
+  sketch chip_plan on board.end { outline = rect(34 mm, 8 mm, center: [28 mm, 26 mm]) }
+  chips = extrude(chip_plan, 9 mm)
+  color usb.sides "#b9bdc0"
+  color jack.sides "#222222"
+  frame corner = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "M3 lid screw" {
+  material "304 stainless"
+  color "#a9adb0"
+  bought
+  designation "ISO 7380 M3 x 8 mm"
+  // rough: without thread; it cuts its own into the printed post
+  sketch head_plan on xy { outline = circle(d: 5.7 mm) - ngon(6, across: 2 mm) }
+  head = extrude(head_plan, 1.65 mm)
+  sketch disc_plan on xy { outline = circle(d: 5.7 mm) }
+  disc = extrude(disc_plan, 0.6 mm)
+  sketch shank_plan on xy { outline = circle(d: 2.55 mm) }
+  shank = extrude(shank_plan, 8 mm, down: true)
+  frame under_head = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
