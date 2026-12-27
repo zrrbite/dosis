@@ -65,6 +65,11 @@ part "Back panel" {
   plate_holes_2 = hole(panel.front, at: grid(center: [0, pump_z], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
   plate_holes_3 = hole(panel.front, at: grid(center: [p, pump_z], count: [2, 2], step: [60 mm, 54 mm]), d: 3.4 mm)
 
+  // Four M3 screws hold the electronics box on the back, above the motors
+  let box_x = -26 mm
+  let box_z = 201 mm
+  box_holes = hole(panel.front, at: [[box_x - 55 mm, box_z - 34 mm], [box_x - 55 mm, box_z - 1 mm], [box_x + 50 mm, box_z - 34 mm], [box_x + 50 mm, box_z - 1 mm]], d: 3.4 mm)
+
   // Holes for the spout arm on either side
   let arm_points = [[hw - 44 mm, lane + step / 2], [hw - 28 mm, lane - step / 2], [hw - 16 mm, lane + step / 2]]
   arm_holes = hole(panel.front, at: arm_points, d: 3.4 mm)
@@ -81,5 +86,6 @@ part "Back panel" {
   frame seat_1 = place(panel.front, at: [-p, pump_z])
   frame seat_2 = place(panel.front, at: [0, pump_z])
   frame seat_3 = place(panel.front, at: [p, pump_z])
+  frame box_seat = place(panel.back, at: [box_x, 0, box_z])
   frame arm_screws = axis(arm_holes, at: panel.front)
 }

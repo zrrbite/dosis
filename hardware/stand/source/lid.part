@@ -1,0 +1,22 @@
+partdown 3
+part "Box lid" {
+  material "PETG"
+  color "#c8704b"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  use box = part("box.part")
+  let w = box.w
+  let h = box.h
+  sketch plan on xy { outline = rect(w, h, corner: 4 mm) }
+  lid = extrude(plan, 3 mm)
+  screws = hole(lid.end, at: grid(center: [0, 0], count: [2, 2], step: [w - 12 mm, h - 12 mm]), d: 3.4 mm, counterbore_d: 6.4 mm, counterbore_depth: 1.8 mm)
+  // Slots let warm air out
+  sketch vent_plan on lid.end { outline = repeat(slot(from: [0, -18 mm], to: [0, 18 mm], width: 2.4 mm), at: row(from: [-42 mm, 0], to: [42 mm, 0], count: 13)) }
+  vents = cut(vent_plan)
+  soft = chamfer(edges(lid.end, lid.sides), 0.8 mm)
+
+  frame under = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_seats = axis(screws, at: lid.end)
+  frame print_bed = place(lid.start, at: [0, 0])
+}
