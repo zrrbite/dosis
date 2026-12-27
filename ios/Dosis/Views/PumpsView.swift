@@ -3,26 +3,36 @@ import SwiftUI
 struct PumpsView: View {
     @Environment(Dispenser.self) private var dispenser
     @State private var calibrating: Pump?
+    @FocusState private var editing: Pump?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text("Pumps").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Pumps").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        LinkBadge(state: dispenser.linkState)
+                    }
+                    if let help = dispenser.linkState.help {
+                        Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
+                    }
+                    ForEach(Pump.allCases) { pump in
+                        PumpCard(pump: pump, editing: $editing) { calibrating = pump }
+                    }
+                }
+                .padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.ground)
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    LinkBadge(state: dispenser.linkState)
-                }
-                if let help = dispenser.linkState.help {
-                    Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
-                }
-                ForEach(Pump.allCases) { pump in
-                    PumpCard(pump: pump) { calibrating = pump }
+                    Button("Done") { editing = nil }
                 }
             }
-            .padding(20)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color.ground)
         .foregroundStyle(Color.ink)
         .tint(Color.ink)
         .sheet(item: $calibrating) { CalibrationView(pump: $0) }
@@ -85,9 +95,9 @@ extension LinkState {
 
 struct PumpCard: View {
     let pump: Pump
+    let editing: FocusState<Pump?>.Binding
     let calibrate: () -> Void
     @Environment(Dispenser.self) private var dispenser
-    @FocusState private var editing: Bool
 
     var body: some View {
         let dose = dispenser.dose(for: pump)
@@ -110,7 +120,7 @@ struct PumpCard: View {
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(.system(size: 36, weight: .bold).monospacedDigit())
-                        .focused($editing)
+                        .focused(editing, equals: pump)
                         .fixedSize()
                         .accessibilityLabel("\(pump.name) dose in millilitres")
                     Text("ml").font(.headline)
@@ -124,21 +134,13 @@ struct PumpCard: View {
                 }
                 Button("Dispense \(mlText(dose))") { dispenser.dispense(dose, from: pump) }
                     .buttonStyle(BigButtonStyle())
-                    .disabled(!dispenser.canStart || editing || dispenser.doseMilliseconds(dose, for: pump) == nil)
+                    .disabled(!dispenser.canStart || editing.wrappedValue != nil || dispenser.doseMilliseconds(dose, for: pump) == nil)
             } else {
                 Button("Calibrate before first use", action: calibrate).buttonStyle(BigButtonStyle())
             }
         }
         .padding(16)
         .background(.white, in: RoundedRectangle(cornerRadius: 18))
-        .toolbar {
-            if editing {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { editing = false }
-                }
-            }
-        }
     }
 
     private var isCalibrated: Bool { dispenser.calibrations[pump] != nil }

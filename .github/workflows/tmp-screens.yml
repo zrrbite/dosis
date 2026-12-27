@@ -12,6 +12,7 @@ jobs:
           s=s.replace('.sheet(item: $calibrating)','''.onAppear {
               let e = ProcessInfo.processInfo.environment["SHOT"]
               DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                  if e == "edit" { editing = .calcium }
                   if e == "cal" { calibrating = .calcium }
                   if e == "dose" || e == "stopped" { dispenser.dispense(5, from: .magnesium) }
               }
@@ -26,7 +27,7 @@ jobs:
           xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
           for k in 0 2; do xcrun simctl spawn $ID defaults write com.zrrbite.dosis mlPerSecond.$k -float 0.8; done
           mkdir out
-          for s in main cal dose stopped; do
+          for s in main edit cal dose stopped; do
             SIMCTL_CHILD_SHOT=$s xcrun simctl launch --terminate-running-process $ID com.zrrbite.dosis
             sleep $([ $s = dose ] && echo 5 || echo 9)
             xcrun simctl io $ID screenshot out/$s.png
