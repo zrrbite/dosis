@@ -1,0 +1,39 @@
+partdown 3
+part "ESP32 holder" {
+  material "PETG"
+  color "#c8704b"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  // rough: ESP32-DevKitC V4 size not confirmed. Measure the board.
+  param len = 55 mm in 48..56 mm "Board length"
+  param wid = 28 mm in 25..30 mm "Board width"
+  param rise = 14 mm in 10..16 mm "Room under the board"
+  param row_gap = 25.4 mm in 22..28 mm "Distance between pin rows"
+  let cy = 26.67 mm
+  let x1 = 68.6 mm
+  let x0 = x1 - len
+  // The Arduino Uno's hole pattern, so that either board fits the same box posts
+  let posts = [[53.34 mm, 2.54 mm], [2.54 mm, 17.78 mm], [2.54 mm, 45.72 mm], [54.61 mm, 50.8 mm]]
+
+  sketch plan on xy { outline = rect(x1, 53.34 mm, center: [x1 / 2, cy], corner: 2 mm) }
+  tray = extrude(plan, 2.5 mm)
+  screws = hole(tray.end, at: posts, d: 3.4 mm)
+  // Pins and jumper wire plugs hang through these
+  sketch pin_plan on tray.end { outline = repeat(rect(len - 10 mm, 4.5 mm), at: [[x0 + len / 2, cy - row_gap / 2], [x0 + len / 2, cy + row_gap / 2]]) }
+  pin_slots = cut(pin_plan)
+  // The board rests on its two ends, between the pin rows
+  sketch rest_plan on xy(2 mm) { outline = repeat(rect(4 mm, row_gap - 5 mm), at: [[x0 + 2 mm, cy], [x1 - 2 mm, cy]]) }
+  rests = extrude(rest_plan, rise + 0.5 mm)
+  // A stop at the antenna end takes the push of the USB plug
+  sketch stop_plan on xy(2 mm) { outline = rect(1.8 mm, row_gap - 5 mm, center: [x0 - 1.1 mm, cy]) }
+  stop = extrude(stop_plan, rise + 3 mm)
+  // A zip tie around each end holds the board down
+  sketch tie_plan on tray.end { outline = repeat(rect(3.6 mm, 2 mm), at: [[x0 + 2 mm, cy - wid / 2 - 2.5 mm], [x0 + 2 mm, cy + wid / 2 + 2.5 mm], [x1 - 2 mm, cy - wid / 2 - 2.5 mm], [x1 - 2 mm, cy + wid / 2 + 2.5 mm]]) }
+  ties = cut(tie_plan)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame board_seat = place(origin: [x0, cy, 2.5 mm + rise], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = axis(screws, at: tray.end)
+  frame print_bed = place(tray.start, at: [0, 0])
+}
