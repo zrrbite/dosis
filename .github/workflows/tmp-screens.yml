@@ -1,6 +1,6 @@
 name: Temporary screenshots
 on: { push: { branches: [claude/project-thread-gkidtg] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   screens:
     runs-on: macos-latest
@@ -32,5 +32,10 @@ jobs:
             sleep $([ $s = dose ] && echo 5 || echo 9)
             xcrun simctl io $ID screenshot out/$s.png
           done
-      - uses: actions/upload-artifact@v4
-        with: { name: screens, path: out }
+      - run: |
+          git checkout -q ios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv out tmp-screens && git add tmp-screens
+          git commit -qm "Temporary screenshots [skip ci]"
+          git pull -q --rebase && git push -q
