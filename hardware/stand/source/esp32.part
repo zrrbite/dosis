@@ -1,0 +1,19 @@
+partdown 3
+part "ESP32-DevKitC V4" {
+  material "ABS"
+  color "#222a33"
+  mass 10 g
+  bought
+  // rough: outline, module, USB and pin rows only, with USB at the +x end
+  sketch board_plan on xy { outline = rect(55 mm, 28 mm, center: [27.5 mm, 0]) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch module_plan on board.end { outline = rect(25.5 mm, 18 mm, center: [13 mm, 0]) }
+  radio = extrude(module_plan, 3.2 mm)
+  color radio.sides "#b9bdc0"
+  sketch usb_plan on board.end { outline = rect(5.5 mm, 7.8 mm, center: [53 mm, 0]) }
+  usb = extrude(usb_plan, 3 mm)
+  color usb.sides "#b9bdc0"
+  sketch pin_plan on board.start { outline = repeat(rect(45.7 mm, 2.4 mm), at: [[27.5 mm, -12.7 mm], [27.5 mm, 12.7 mm]]) }
+  pins = extrude(pin_plan, 2.5 mm)
+  frame corner = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -12,7 +12,7 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 | Pump | 27 mm motor, flange holes about 50 mm apart | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
 | Hose | 4 mm outside diameter | `source/panel.part` (`hose_od`) |
 | Driver board holes | 27 x 25 mm apart, from the shop's documentation | `source/mosfet_carrier.part` (`gap_x`, `gap_y`) |
-| Controller | Arduino Uno (your model may differ) | `source/box.part` |
+| Controller board | ESP32-DevKitC V4, 55 x 28 mm, pin rows 25.4 mm apart | `source/esp32_tray.part` (`len`, `wid`, `row_gap`) |
 
 The STL, 3MF and STEP files are exported from these guesses, so they need exporting again after a size changes.
 
@@ -29,13 +29,14 @@ The pumps, bottles, boards and screws in `source/` are stand-ins for bought part
 
 ## Printing and hardware
 
-- PETG, about 650 g in all. The parts need no supports.
+- PETG, about 660 g in all. The parts need no supports.
 - The largest part is 238 mm wide.
 - M3 screws and nuts, and 2.5 mm zip ties.
 
 ## Electronics box
 
-- The Arduino screws onto four posts, with its USB and power plug at the side opening.
+- The ESP32 has no mounting holes, so it rides on a printed holder (`esp32_holder.stl`) that screws onto four posts with four M3 x 8 screws. Lay the board on the two rests with USB at the side opening and the antenna against the stop, and put a zip tie round each end.
+- To use an Arduino Uno instead, leave out the holder and screw the Uno straight onto the same posts, with its USB and power plug at the side opening. `source/uno.part` is its stand-in.
 - The [4-channel MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) screws onto the driver plate, which you tape inside the box.
 - A 12 mm hole on top takes the stop button. Check that yours fits and is no deeper than the box.
 - Motor wires and the 12 V lead go in from underneath, so drips can't run in.
