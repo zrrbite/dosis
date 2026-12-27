@@ -4,10 +4,10 @@ part "4-channel MOSFET board" {
   color "#2f6b45"
   mass 30 g
   bought
-  // rough: size and holes not confirmed by the shop's figures
-  sketch plan on xy { outline = rect(47 mm, 30 mm, corner: 1.5 mm) - repeat(circle(d: 2.5 mm), at: grid(center: [0, 0], count: [2, 2], step: [41 mm, 25 mm])) }
+  // rough: size and holes as the shop documents them; the terminals are approximate
+  sketch plan on xy { outline = rect(32 mm, 30 mm, corner: 1.5 mm) - repeat(circle(d: 2.5 mm), at: grid(center: [0, 0], count: [2, 2], step: [27 mm, 25 mm])) }
   board = extrude(plan, 1.6 mm)
-  sketch terminal_plan on board.end { outline = repeat(rect(7 mm, 7.5 mm), at: row(from: [-14 mm, 7 mm], to: [14 mm, 7 mm], count: 4)) }
+  sketch terminal_plan on board.end { outline = repeat(rect(6 mm, 7.5 mm), at: row(from: [-10.5 mm, 6 mm], to: [10.5 mm, 6 mm], count: 4)) }
   terminals = extrude(terminal_plan, 9 mm)
   color terminals.sides "#3566a8"
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])

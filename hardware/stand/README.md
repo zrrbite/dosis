@@ -11,7 +11,7 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 | Bottle (250 ml lab bottle) | 70 mm across, 143 mm high | `source/base.part` (`bottle_d`), `source/bottle.part` |
 | Pump | 27 mm motor, flange holes about 50 mm apart | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
 | Hose | 4 mm outside diameter | `source/panel.part` (`hose_od`) |
-| Driver board holes | 41 x 25 mm apart (the shop's figures don't add up) | `source/mosfet_carrier.part` (`gap_x`, `gap_y`) |
+| Driver board holes | 27 x 25 mm apart, from the shop's documentation | `source/mosfet_carrier.part` (`gap_x`, `gap_y`) |
 | Controller | Arduino Uno (your model may differ) | `source/box.part` |
 
 The STL, 3MF and STEP files are exported from these guesses, so they need exporting again after a size changes.

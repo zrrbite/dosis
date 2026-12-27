@@ -4,8 +4,8 @@ part "Driver board plate" {
   color "#c8704b"
   made by print(walls: 3, infill: 40)
 
-  // rough: the shop lists a 32 x 30 mm board with holes 41 x 25 mm apart, which can't both be right. Measure the board.
-  param gap_x = 41 mm in 24..50 mm "Hole spacing across"
+  // From the shop documentation of the Electrokit EKM014: 32 x 30 mm, holes 27 x 25 mm apart
+  param gap_x = 27 mm in 24..50 mm "Hole spacing across"
   param gap_y = 25 mm in 20..34 mm "Hole spacing up"
   // Taped to the back of the box
   sketch plan on xy { outline = rect(gap_x + 10 mm, gap_y + 10 mm, corner: 3 mm) }
