@@ -1,0 +1,22 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test pump control
+        run: c++ -std=c++17 -Wall -Wextra -Werror -o /tmp/pump_test firmware/test/pump_controller_test.cpp && /tmp/pump_test
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test app logic
+        run: swift test --package-path ios
+      - name: Build app
+        run: xcodebuild -project ios/Dosis.xcodeproj -scheme Dosis -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build

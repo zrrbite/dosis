@@ -4,11 +4,19 @@ Automatic mineral dosing for coffee water. Dosis will use peristaltic pumps, con
 
 *Dosis* is Danish for "dose".
 
-**Status:** early design. There is an interactive app prototype, but no hardware or iPhone app yet.
+**Status:** early build. The controller program and a first iPhone app exist, but have not run on real hardware yet.
+
+## Controlling the pumps
+
+The first iPhone app runs one pump at a time, with a dose you set in ml, and calibrates each pump. [`docs/pump-control.md`](docs/pump-control.md) explains the design, setup and Bluetooth messages.
+
+- [`firmware/dosis_controller`](firmware/dosis_controller): program for the ESP32
+- [`ios`](ios): SwiftUI app, opened with Xcode
+- [`hardware/wiring`](hardware/wiring/pump-wiring-esp32.png): wiring for the ESP32 and MOSFET board
 
 ## App prototype
 
-[`prototype/index.html`](prototype/index.html) is a clickable version of the planned iPhone app. Open it in a browser; there is nothing to install or build.
+[`prototype/index.html`](prototype/index.html) is a clickable version of the full planned app, with recipes and bottle levels. Open it in a browser; there is nothing to install or build.
 
 The pumps are simulated, and the recipes and bottle levels are samples. It assumes the calcium salt is CaCl₂·2H₂O. Recipes you make are kept in that browser only.
 

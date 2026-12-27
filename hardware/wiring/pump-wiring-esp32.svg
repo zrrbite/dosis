@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1200" width="1480" height="1200" font-family="DejaVu Sans, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest"><rect width="1480" height="1200" fill="#fff"/>
+<text x="50" y="52" font-size="30" fill="#1c1c1c" font-weight="700" text-anchor="start">Wiring for the pumps with the ESP32 and MOSFET board</text>
+<text x="50" y="84" font-size="20" fill="#5a5a5a" font-weight="400" text-anchor="start">Follow the labels printed on the board. IO25 = magnesium, IO26 = calcium, IO27 = bicarbonate.</text>
+<rect x="50" y="130" width="280" height="140" rx="10" fill="#fdf1f1" stroke="#777" stroke-width="2.5"/>
+<text x="70" y="166" font-size="22" fill="#1c1c1c" font-weight="700" text-anchor="start">12 V DC supply</text>
+<text x="70" y="194" font-size="17" fill="#5a5a5a" font-weight="400" text-anchor="start">regulated, 1.5 A</text>
+<text x="318" y="178" font-size="24" fill="#d02f2f" font-weight="700" text-anchor="end">+</text>
+<text x="318" y="238" font-size="24" fill="#222" font-weight="700" text-anchor="end">−</text>
+<rect x="50" y="560" width="280" height="260" rx="10" fill="#eef5fd" stroke="#777" stroke-width="2.5"/>
+<text x="70" y="600" font-size="24" fill="#1c1c1c" font-weight="700" text-anchor="start">ESP32</text>
+<text x="70" y="628" font-size="17" fill="#5a5a5a" font-weight="400" text-anchor="start">DevKitC V4, USB power</text>
+<text x="70" y="772" font-size="16" fill="#d02f2f" font-weight="400" text-anchor="start">Never connect</text>
+<text x="70" y="793" font-size="16" fill="#d02f2f" font-weight="400" text-anchor="start">+12 V to it here</text>
+<rect x="640" y="130" width="420" height="690" rx="10" fill="#eaf5ec" stroke="#3c8a55" stroke-width="2.5"/>
+<text x="850" y="166" font-size="24" fill="#1c1c1c" font-weight="700" text-anchor="middle">MOSFET board</text>
+<text x="850" y="192" font-size="17" fill="#5a5a5a" font-weight="400" text-anchor="middle">Electrokit EKM014</text>
+<polyline points="330,170 395,170" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="475,170 520,170 520,240 640,240" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="395" cy="170" r="7" fill="#d02f2f"/>
+<circle cx="475" cy="170" r="7" fill="#d02f2f"/>
+<polyline points="395,170 475,166" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="435,166 435,144" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="415,144 455,144" fill="none" stroke="#222" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="435" y="204" font-size="18" fill="#1c1c1c" font-weight="700" text-anchor="middle">Stop button</text>
+<text x="435" y="226" font-size="16" fill="#5a5a5a" font-weight="400" text-anchor="middle">press = off</text>
+<polyline points="330,230 360,230 360,300 640,300" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="227" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="664" y="247" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="start">VH</text>
+<rect x="627" y="287" width="26" height="26" rx="4" fill="#fff" stroke="#222" stroke-width="3"/>
+<text x="664" y="307" font-size="19" fill="#222" font-weight="700" text-anchor="start">GND</text>
+<text x="730" y="277" font-size="16" fill="#5a5a5a" font-weight="400" text-anchor="start">screw terminals</text>
+<text x="664" y="372" font-size="16" fill="#5a5a5a" font-weight="400" text-anchor="start">pin header</text>
+<polyline points="640,410 580,410 580,460 640,460" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="397" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="664" y="417" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="start">VH</text>
+<rect x="627" y="447" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="664" y="467" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="start">VL</text>
+<text x="565" y="430" font-size="17" fill="#d02f2f" font-weight="700" text-anchor="end">join VH and VL</text>
+<text x="565" y="452" font-size="16" fill="#d02f2f" font-weight="400" text-anchor="end">with a short wire</text>
+<polyline points="330,590 640,590" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="577" width="26" height="26" rx="4" fill="#fff" stroke="#222" stroke-width="3"/>
+<text x="664" y="597" font-size="19" fill="#222" font-weight="700" text-anchor="start">GND</text>
+<text x="318" y="597" font-size="19" fill="#222" font-weight="700" text-anchor="end">GND</text>
+<polyline points="330,650 640,650" fill="none" stroke="#1f6fd1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="637" width="26" height="26" rx="4" fill="#fff" stroke="#1f6fd1" stroke-width="3"/>
+<text x="664" y="657" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="start">IN1</text>
+<text x="318" y="657" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="end">IO25</text>
+<polyline points="330,700 640,700" fill="none" stroke="#1f6fd1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="687" width="26" height="26" rx="4" fill="#fff" stroke="#1f6fd1" stroke-width="3"/>
+<text x="664" y="707" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="start">IN2</text>
+<text x="318" y="707" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="end">IO26</text>
+<polyline points="330,750 640,750" fill="none" stroke="#1f6fd1" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="627" y="737" width="26" height="26" rx="4" fill="#fff" stroke="#1f6fd1" stroke-width="3"/>
+<text x="664" y="757" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="start">IN3</text>
+<text x="318" y="757" font-size="19" fill="#1f6fd1" font-weight="700" text-anchor="end">IO27</text>
+<rect x="627" y="782" width="26" height="26" rx="4" fill="#fff" stroke="#999" stroke-width="3"/>
+<text x="664" y="802" font-size="19" fill="#999" font-weight="700" text-anchor="start">IN4</text>
+<text x="720" y="802" font-size="16" fill="#777" font-weight="400" text-anchor="start">not used</text>
+<polyline points="1060,250 1240,250" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1060,310 1240,310" fill="none" stroke="#8a4fbf" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1047" y="237" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="1036" y="257" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="end">1  +</text>
+<rect x="1047" y="297" width="26" height="26" rx="4" fill="#fff" stroke="#8a4fbf" stroke-width="3"/>
+<text x="1036" y="317" font-size="19" fill="#8a4fbf" font-weight="700" text-anchor="end">1  −</text>
+<rect x="1240" y="230" width="120" height="100" rx="8" fill="#fff" stroke="#222" stroke-width="3"/><rect x="1360" y="214" width="14" height="132" fill="#222"/><rect x="1374" y="236" width="44" height="88" rx="12" fill="#333"/>
+<text x="1300" y="277" font-size="16" fill="#1c1c1c" font-weight="700" text-anchor="middle">Mg pump</text>
+<text x="1300" y="300" font-size="15" fill="#5a5a5a" font-weight="400" text-anchor="middle">12 V DC</text>
+<polyline points="1060,400 1240,400" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1060,460 1240,460" fill="none" stroke="#8a4fbf" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1047" y="387" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="1036" y="407" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="end">2  +</text>
+<rect x="1047" y="447" width="26" height="26" rx="4" fill="#fff" stroke="#8a4fbf" stroke-width="3"/>
+<text x="1036" y="467" font-size="19" fill="#8a4fbf" font-weight="700" text-anchor="end">2  −</text>
+<rect x="1240" y="380" width="120" height="100" rx="8" fill="#fff" stroke="#222" stroke-width="3"/><rect x="1360" y="364" width="14" height="132" fill="#222"/><rect x="1374" y="386" width="44" height="88" rx="12" fill="#333"/>
+<text x="1300" y="427" font-size="16" fill="#1c1c1c" font-weight="700" text-anchor="middle">Ca pump</text>
+<text x="1300" y="450" font-size="15" fill="#5a5a5a" font-weight="400" text-anchor="middle">12 V DC</text>
+<polyline points="1060,550 1240,550" fill="none" stroke="#d02f2f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1060,610 1240,610" fill="none" stroke="#8a4fbf" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1047" y="537" width="26" height="26" rx="4" fill="#fff" stroke="#d02f2f" stroke-width="3"/>
+<text x="1036" y="557" font-size="19" fill="#d02f2f" font-weight="700" text-anchor="end">3  +</text>
+<rect x="1047" y="597" width="26" height="26" rx="4" fill="#fff" stroke="#8a4fbf" stroke-width="3"/>
+<text x="1036" y="617" font-size="19" fill="#8a4fbf" font-weight="700" text-anchor="end">3  −</text>
+<rect x="1240" y="530" width="120" height="100" rx="8" fill="#fff" stroke="#222" stroke-width="3"/><rect x="1360" y="514" width="14" height="132" fill="#222"/><rect x="1374" y="536" width="44" height="88" rx="12" fill="#333"/>
+<text x="1300" y="577" font-size="16" fill="#1c1c1c" font-weight="700" text-anchor="middle">HCO₃ pump</text>
+<text x="1300" y="600" font-size="15" fill="#5a5a5a" font-weight="400" text-anchor="middle">12 V DC</text>
+<rect x="1047" y="687" width="26" height="26" rx="4" fill="#fff" stroke="#999" stroke-width="3"/>
+<text x="1036" y="707" font-size="19" fill="#999" font-weight="700" text-anchor="end">4  +</text>
+<rect x="1047" y="747" width="26" height="26" rx="4" fill="#fff" stroke="#999" stroke-width="3"/>
+<text x="1036" y="767" font-size="19" fill="#999" font-weight="700" text-anchor="end">4  −</text>
+<text x="1085" y="737" font-size="16" fill="#777" font-weight="400" text-anchor="start">channel 4: spare</text>
+<rect x="50" y="870" width="440" height="290" rx="10" fill="#fafafa" stroke="#bbb" stroke-width="2.5"/>
+<text x="70" y="906" font-size="22" fill="#1c1c1c" font-weight="700" text-anchor="start">On the pumps</text>
+<text x="70" y="946" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">Wires go on the two metal tabs at the back.</text>
+<text x="70" y="978" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">If water flows the wrong way, swap the</text>
+<text x="70" y="1010" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">two wires at the pump.</text>
+<text x="70" y="1042" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">No extra diodes or resistors are needed:</text>
+<text x="70" y="1074" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">the board has them built in.</text>
+<rect x="520" y="870" width="400" height="290" rx="10" fill="#fafafa" stroke="#bbb" stroke-width="2.5"/>
+<text x="540" y="906" font-size="22" fill="#1c1c1c" font-weight="700" text-anchor="start">On the board</text>
+<text x="540" y="946" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">Solder on the screw terminals and</text>
+<text x="540" y="978" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">the pin header first.</text>
+<text x="540" y="1010" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">Never let VL be above VH. Joining</text>
+<text x="540" y="1042" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">them on one 12 V supply ensures this.</text>
+<text x="540" y="1074" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">Only join them at 12 V or less.</text>
+<rect x="950" y="870" width="480" height="290" rx="10" fill="#fafafa" stroke="#bbb" stroke-width="2.5"/>
+<text x="970" y="906" font-size="22" fill="#1c1c1c" font-weight="700" text-anchor="start">Before you switch on</text>
+<text x="970" y="946" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">1. Wire everything with 12 V unplugged.</text>
+<text x="970" y="982" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">2. Check for solder bridges on the board.</text>
+<text x="970" y="1018" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">3. Upload the controller program over USB.</text>
+<text x="970" y="1054" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">4. Plug in 12 V. The pumps should stay still.</text>
+<text x="970" y="1090" font-size="17" fill="#1c1c1c" font-weight="400" text-anchor="start">5. If one runs or gets hot, unplug 12 V.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2NDQ3NTA5My04YjYxLTQwMzQtYWM2Yi0yMWZiOGM2NDk3N2IAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJl5e6gbGOk+KoEzVcvjWRwAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmNzE5NDg0NC0xN2FjLTQwMTQtOWFkMy1lOTNjOGUzMDZjZDJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoV9SSsWkcFX+zWTi1pr2BxQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggJgm7IXYfLqP8nN3b3pmJmwXdr8bm/DI0LaLBUzU1numkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOjl5cz0ESZlkfGC9vZf9ygAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIM+v2HCyZjpYwrF9XL0qOrC/jjFx3B6tmBZzF724FWdFZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTLKZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjY0NDc1MDkzLThiNjEtNDAzNC1hYzZiLTIxZmI4YzY0OTc3Yi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjRhMWJlOGM2LWNjMjQtNGQ0NC04ZmUyLTI2NTZmYzJkNzVlYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAmCbshdh8uo/yc3dvemYmbBd2vxub8MjQtosFTNTWe6aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggGCU8VsEKp2V2Np3RpAmdKHuYvh7uUEXvvBaL2AcKCBuiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggR9yzhBxHvjt5J7dt59Jakjo+MJ6uFd2Y4HGB734rTIh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAT/PDr++xHxX5XpE09ag8mxQ3f86dLLEM1UruUDEGu/b9tVLxdyzIbH+AnzOdNwy7diDd1jLw9B81Tuwslf6UE=</c2pa:manifest></metadata></svg>
