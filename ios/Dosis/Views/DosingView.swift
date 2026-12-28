@@ -77,7 +77,7 @@ struct DosingView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(pump.name).font(.headline)
                         Spacer()
-                        Text(mlText(target(run, pump) * part, decimals: 2)).font(.title.bold().monospacedDigit())
+                        Text((target(run, pump) * part).formatted(.number.precision(.fractionLength(2))) + " ml").font(.title.bold().monospacedDigit())
                         Text("of \(mlText(target(run, pump)))").font(.subheadline).foregroundStyle(Color.quietInk)
                     }
                     GeometryReader { box in

@@ -1,6 +1,6 @@
 # Controlling the pumps
 
-The app holds a list of drinks, such as Coffee and Beer. Each drink says which minerals go in and how many ml of each. You can dispense in two ways:
+The app holds a list of drinks, such as Coffee and Beer. Each drink says which minerals go in, how many ml of each, and how much water that is for. You enter how much water you have, and the doses scale. You can dispense in two ways:
 
 - **From the phone:** Dispense runs the drink's pumps one after another: magnesium, calcium, then bicarbonate. "Dispense only this" runs one of them.
 - **From the board:** each mineral has a button that gives its dose from the drink last chosen on the phone. The phone doesn't have to be there.
@@ -20,14 +20,26 @@ iPhone app  --Bluetooth LE-->  ESP32  --3.3 V signals-->  MOSFETs  --12 V-->  on
 
 Drinks and calibration are stored on the phone. Deleting the app loses them, but the buttons keep working until a pump has been calibrated again.
 
+## Water amount
+
+A drink's doses belong to an amount of water, 1 L unless you change it. With 5 ml per 1 L, entering 0.5 L gives 2.5 ml:
+
+```
+dose = recipe ml × your water / the recipe's water
+```
+
+The app remembers the water amount for each drink, and the Dispense button shows it.
+
+One run gives 0.5–20 ml and lasts at most 60 seconds. If the scaled dose falls outside that, the app does not dispense, and shows the most or least water that works. It never changes the dose to fit, because the water would come out at the wrong strength. Treat a larger batch in parts.
+
 ## The dispense buttons
 
-- A press gives the full dose for that mineral.
+- A press gives the full dose for that mineral, for the water amount last entered in the app. The board can't know that you have a different amount this time.
 - Pressing the running pump's button again stops it. The next press gives a full dose, not the rest.
-- The button of a mineral that is off in the drink, or not calibrated, does nothing.
+- The button of a mineral that is off in the drink, not calibrated, or given a dose out of range does nothing.
 - During a run, the other pumps' buttons do nothing.
 - For one second after a run, a press does nothing. A press meant to stop the pump can land just too late, and would otherwise give a second dose.
-- Changing the drink or a dose in the app updates the buttons. If the phone is not connected, they update when it next connects.
+- Changing the drink, a dose or the water amount in the app updates the buttons. If the phone is not connected, they update when it next connects.
 
 ## Safety
 
