@@ -18,6 +18,7 @@ This is a computer model, with the outside parts spread out so the wires are eas
 - **Pumps:** one MOSFET per pump, on GPIO 25, 26 and 27 as the controller program expects. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
 - **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't.
 - **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
+- **Scale, if you want one:** a 4-pin connector for an HX711 load cell amplifier, with DT on GPIO 22 and SCK on GPIO 23. A scale under the cup could calibrate the pumps by weight. The controller program does not support it yet, and the board works without it.
 - **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A, and a diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
 
 ## Order list
@@ -31,7 +32,7 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [ESP32-DevKitC V4](https://ebits.dk/en/products/esp32-devkitc-v4) | 1 | 65 kr |
 | [LM2596 step-down module](https://ebits.dk/en/products/dc-dc-step-down-konverter) | 1 | 23 kr |
 
-### Electrokit, about 366 SEK (249 kr)
+### Electrokit, about 368 SEK (250 kr)
 
 | Part | On the board | Buy | Price, SEK |
 |---|---|---|---|
@@ -50,7 +51,7 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | DC jacks for circuit boards, articles [41002168 and 41013585](https://www.electrokit.com/en/dc-1/) | J1 | 1 of each | 15 |
 | [Red off-on push button, 12 mm](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-on-rod) | stop button | 1 | 19 |
 | Push buttons that spring back, 12 mm: [green](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongron), [yellow](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongul) and [blue](https://www.electrokit.com/en/push-buttons/), article 41032455 | dispense buttons | 1 of each | 57 |
-| [4-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x4p) | J9 | 1 | 1.50 |
+| [4-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x4p) | J9, J10 | 2 | 3 |
 | [12 V 1.5 A power supply](https://www.electrokit.com/en/batterieliminator-12vdc-1.5a) | | 1 | 129 |
 
 Buy both DC jacks, because I could not find their dimensions. The board needs the common type with three flat legs. If neither fits, solder wires from a jack to the same holes.
@@ -58,6 +59,8 @@ Buy both DC jacks, because I could not find their dimensions. The board needs th
 The shop does not say outright that the button latches. It must stay in when pressed. Pressed in means the pumps can run; press again to stop them.
 
 The dispense buttons need thin wire. Ready-made [jumper wires with sockets](https://www.electrokit.com/en/labbsladd-40-pin-30cm-hona/hona) (55 SEK, 30 cm) push onto the header. To save that, leave the header out and solder any thin wire into its four holes. The black version of these buttons was out of stock when I looked.
+
+The scale is optional and not in the total: a [1 kg load cell with HX711 amplifier](https://www.electrokit.com/en/load-cell-1kg-with-hx711-amplifier-module), 109 SEK (about 74 kr).
 
 ### The bare boards
 
@@ -73,7 +76,7 @@ Both are estimates, not quotes. AISLER's comes from its [price formula](https://
 | | This board | [Ready-made MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) |
 |---|---|---|
 | Parts, without pumps and shop shipping | about 555 kr | about 390 kr, plus wire |
-| Soldering | about 140 joints, three of the parts tiny | far fewer, mostly screw terminals |
+| Soldering | about 145 joints, three of the parts tiny | far fewer, mostly screw terminals |
 | Wiring | pumps, buttons and 5 V module | also loose wires between all the boards |
 | ESP32 sees the stop button | built in | needs a few extra resistors |
 | Dispense buttons | filtered against noise from the pump wires | straight to the ESP32's pins, unfiltered |
@@ -86,7 +89,8 @@ Both are estimates, not quotes. AISLER's comes from its [price formula](https://
 4. Push the ESP32 in with USB at the edge of the board. The sockets have one hole more than the ESP32 has pins. The spare hole is at the antenna end.
 5. If your ESP32 is narrower, put the upper socket in the inner row of holes. Those boards vary, so check that the pin names match first.
 6. Dispense buttons: one leg of each goes to `1`, `2` or `3` at `BUTTONS`. Join the other three legs and take them to `GND`. Mixing them up harms nothing.
-7. Test without pumps. Put a wire across `STOP` or connect the button and press it in, connect 12 V, and check for 5 V. Then run each pump from the app and watch its light. A bench supply set to 12 V works for this too, through a lead with a 5.5/2.1 mm plug, plus in the centre.
+7. If you use a scale, connect the amplifier's GND, DT, SCK and VCC to `GND`, `DT`, `SCK` and `3V3` at `SCALE`. Check the names, because the order of the pins varies.
+8. Test without pumps. Put a wire across `STOP` or connect the button and press it in, connect 12 V, and check for 5 V. Then run each pump from the app and watch its light. A bench supply set to 12 V works for this too, through a lead with a 5.5/2.1 mm plug, plus in the centre.
 
 ## Changing it
 

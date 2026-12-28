@@ -195,7 +195,7 @@ def draw_silk(board, ant):
     for p in d.PARTS:
         if p["ref"] in ("J2", "J3", "J4", "J5"):
             stop = p["ref"] == "J2"
-            text(board, p["value"], 18 if stop else 21.5, p["at"][1] - 2.1, 1.2)
+            text(board, p["value"], 8 if stop else 21.5, p["at"][1] - (5.1 if stop else 2.1), 1.2)
             if not stop:
                 text(board, "+", -0.35, p["at"][1], 0.9)
                 text(board, "-", -0.35, p["at"][1] - 5, 0.9)
@@ -206,7 +206,10 @@ def draw_silk(board, ant):
     text(board, "BUTTONS", 71, -20.7, 1.1)
     for i, s in enumerate(("1", "2", "3", "GND")):
         text(board, s, 67.2 + 2.54 * i + (0.3 if s == "GND" else 0), -23.1, 0.8)
-    text(board, "Dosis controller 2", 18.5, -25.9, 1.1)
+    text(board, "SCALE", 21.2, 20.7, 0.9)
+    for i, s in enumerate(("GND", "DT", "SCK", "3V3")):
+        text(board, s, 18.3, 18.4 - 2.54 * i, 0.8)
+    text(board, "Dosis controller 3", 18.5, -25.9, 1.1)
     text(board, "2026-12-28", 18.5, -27.7, 0.9)
 
 

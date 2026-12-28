@@ -20,7 +20,8 @@ ESP_LEFT = ["3V3", "EN", "VP", "VN", "IO34", "IO35", "IO32", "IO33", "IO25", "IO
 ESP_RIGHT = ["GND", "IO23", "IO22", "TX", "RX", "IO21", "GND", "IO19", "IO18", "IO5",
              "IO17", "IO16", "IO4", "IO0", "IO2", "IO15", "D1", "D0", "CLK"]
 ESP_NETS = {"5V": "+5V", "3V3": "+3V3", "GND": "GND", "IO25": "PUMP1", "IO26": "PUMP2",
-            "IO27": "PUMP3", "IO34": "SENSE", "IO21": "BTN1", "IO19": "BTN2", "IO18": "BTN3"}
+            "IO27": "PUMP3", "IO34": "SENSE", "IO21": "BTN1", "IO19": "BTN2", "IO18": "BTN3",
+            "IO22": "SCALE_DT", "IO23": "SCALE_SCK"}
 
 RES = "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 CAP = "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
@@ -89,6 +90,10 @@ for n in (1, 2, 3):
     part(f"R{n + 13}", "Device:R", "10k", RES, ["+3V3", f"BTN{n}"], (x, 4.6), 270, "buttons")
     part(f"C{n + 6}", "Device:C", "100 nF", CAP, [f"BTN{n}", "GND"], (x, -5.6), 270, "buttons")
 
+# A place to plug in an HX711 scale amplifier, with the pins in the order most of them use.
+part("J10", "Connector:Conn_01x04_Pin", "SCALE", "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+     ["GND", "SCALE_DT", "SCALE_SCK", "+3V3"], (21.2, 18.4), 0, "scale")
+
 part("J6", "Connector:Conn_01x20_Socket", "ESP32 left row", SOCKET,
      [None] + [ESP_NETS.get(p) for p in ESP_LEFT], (ESP_HOLE_1, ESP_Y - 12.7), 90, "esp32")
 part("J7", "Connector:Conn_01x20_Socket", "ESP32 right row", SOCKET,
@@ -128,6 +133,10 @@ TRACKS = [
     ("VPUMP", "B", 1.5, [(3.0, 17.0), (1.55, 15.55), (1.55, -19.7)]),
     ("VPUMP", "B", 0.4, [(1.55, -18.3), (31.6, -18.3), (33.3, -20.0)]),
     ("+3V3", "F", 0.4, [(36.98, -15.3), (56.88, 4.6), (72.0, 4.6)]),
+    # Scale: 3.3 V goes up between the holes of the upper sockets.
+    ("+3V3", "F", 0.3, [(36.98, -15.3), (38.25, -14.03), (38.25, 10.9), (37.7, 11.45), (21.87, 11.45), (21.2, 10.78)]),
+    ("SCALE_SCK", "F", 0.3, [(39.52, 7.56), (39.52, 12.0), (39.22, 12.3), (22.22, 12.3), (21.2, 13.32)]),
+    ("SCALE_DT", "F", 0.3, [(42.06, 7.56), (42.06, 12.8), (41.56, 13.3), (23.76, 13.3), (21.2, 15.86)]),
     # Buttons: from the ESP32 to the resistor and capacitor, then between the lower socket's holes.
     ("BTN1", "B", 0.3, [(49.68, 10.1), (49.68, 5.5), (58.18, -3.0), (66.0, -3.0)]),
     ("BTN2", "B", 0.3, [(54.76, 10.1), (54.76, 3.0), (56.76, 1.0), (65.7, 1.0), (67.5, -0.8), (67.5, -1.5), (69.0, -3.0)]),
@@ -138,7 +147,7 @@ for n, gap in ((1, 66.19), (2, 68.73), (3, 71.27)):
     TRACKS.append((f"BTN{n}", "B", 0.3, [
         (x, -3.0), (x, -5.6), (x - 1.5, -7.1), (x - 1.5, -14.19 + (gap - x + 1.5)), (gap, -14.19), (gap, -25.5 + pin - gap), (pin, -25.5)]))
 VIAS = [("+5V", 25.6, -16.5), ("GATE1", 24.0, -24.4), ("GATE1", 24.0, -20.2), ("GATE2", 22.0, -23.5), ("GATE2", 22.0, -20.2)]
-VIAS += [("GND", x, y) for x, y in ((20, 12), (45, 3), (60, -9), (76, 3), (77, -20.5), (30, -25.8), (8, -26))]
+VIAS += [("GND", x, y) for x, y in ((16, 13.5), (45, 3), (60, -9), (76, 3), (77, -20.5), (30, -25.8), (8, -26))]
 for n in (1, 2, 3):
     y = 5.5 - 11 * (n - 1)
     drain = f"MOTOR{n}"

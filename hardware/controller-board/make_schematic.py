@@ -21,8 +21,9 @@ BLOCKS = [
     ("Pump 1: magnesium (GPIO 25)", (15, 140), (265, 44), "pump1"),
     ("Pump 2: calcium (GPIO 26)", (15, 188), (265, 44), "pump2"),
     ("Pump 3: bicarbonate (GPIO 27)", (15, 236), (265, 44), "pump3"),
-    ("ESP32-DevKitC V4 sockets (hole 1 stays empty)", (285, 15), (120, 165), "esp32"),
-    ("Dispense buttons (GPIO 21, 19 and 18)", (285, 184), (120, 48), "buttons"),
+    ("ESP32-DevKitC V4 sockets (hole 1 stays empty)", (285, 15), (120, 147), "esp32"),
+    ("Dispense buttons (GPIO 21, 19 and 18)", (285, 165), (120, 46), "buttons"),
+    ("Scale, if used (GPIO 22 and 23)", (285, 214), (120, 25), "scale"),
 ]
 
 
@@ -75,14 +76,14 @@ def draw():
             x, y = round((bx + bw - 14) / 1.27) * 1.27, round((by + 24 + 18 * k) / 1.27) * 1.27
             add_part(out, used, dict(ref=f"#FLG0{k + 1}", symbol="power:PWR_FLAG", value="PWR_FLAG", footprint="",
                                      pins=[net], fitted=True), x, y)
-    notes = ("Dosis controller, revision 2. Not built or tested yet.\\n"
+    notes = ("Dosis controller, revision 3. Not built or tested yet.\\n"
              "U1 can be a TSR 1-2450, or an LM2596 module set to 5 V and wired to the same three holes.\\n"
              "J8 repeats J7 for lookalike ESP32 boards with narrower rows. Fit only one of them.")
-    out.append(f'(text "{notes}" (at 287 245 0) {text_effects(1.6, "left bottom")} (uuid {uid("notes")}))')
+    out.append(f'(text "{notes}" (at 287 251 0) {text_effects(1.6, "left bottom")} (uuid {uid("notes")}))')
     symbols = "\n".join(used.values())
     with open(NAME + ".kicad_sch", "w") as f:
         f.write(f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {uid("sheet")})\n(paper "A3")\n'
-                f'(title_block (title "Dosis pump controller") (date "2026-12-28") (rev "2"))\n'
+                f'(title_block (title "Dosis pump controller") (date "2026-12-28") (rev "3"))\n'
                 f'(lib_symbols\n{symbols}\n)\n' + "\n".join(out) +
                 '\n(sheet_instances (path "/" (page "1")))\n)\n')
 
