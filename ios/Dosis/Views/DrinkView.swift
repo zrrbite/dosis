@@ -3,7 +3,7 @@ import SwiftUI
 /// The main screen: choose a drink, choose its minerals and doses, and dispense.
 struct DrinkView: View {
     @Environment(Dispenser.self) private var dispenser
-    @State private var calibrating: Pump?
+    @State private var sheet: PumpSheet?
     @State private var naming: Naming?
     @State private var name = ""
     @FocusState private var editing: Pump?
@@ -20,7 +20,7 @@ struct DrinkView: View {
                         Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
                     }
                     ForEach(Pump.allCases) { pump in
-                        PumpCard(pump: pump, editing: $editing) { calibrating = pump }
+                        PumpCard(pump: pump, editing: $editing) { sheet = $0 }
                     }
                     Text(buttonsNote).font(.subheadline).foregroundStyle(Color.quietInk)
                 }
@@ -46,7 +46,12 @@ struct DrinkView: View {
             Button("Cancel", role: .cancel) {}
             Button("Save", action: saveName)
         }
-        .sheet(item: $calibrating) { CalibrationView(pump: $0) }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .fillTube(let pump): FillTubeView(pump: pump)
+            case .calibrate(let pump): CalibrationView(pump: pump)
+            }
+        }
         .fullScreenCover(isPresented: showsRun) { DosingView() }
     }
 
@@ -129,12 +134,12 @@ struct DrinkView: View {
         if naming == .rename { dispenser.drink.name = name } else { dispenser.addDrink(named: name) }
     }
 
-    /// Calibration shows its own progress.
+    /// Filling a tube and calibrating show their own progress.
     private var showsRun: Binding<Bool> {
         Binding(get: {
             switch dispenser.activity {
             case .running(let run, _, _), .finished(let run, _, _):
-                run.purpose != .fillTube && run.purpose != .calibration && calibrating == nil
+                run.purpose != .fillTube && run.purpose != .calibration && sheet == nil
             case .idle: false
             }
         }, set: { if !$0 { dispenser.dismiss() } })
@@ -179,11 +184,17 @@ struct LinkBadge: View {
     }
 }
 
+enum PumpSheet: Identifiable, Hashable {
+    case fillTube(Pump), calibrate(Pump)
+
+    var id: Self { self }
+}
+
 /// One mineral in the drink: on or off, and its dose.
 struct PumpCard: View {
     let pump: Pump
     let editing: FocusState<Pump?>.Binding
-    let calibrate: () -> Void
+    let open: (PumpSheet) -> Void
     @Environment(Dispenser.self) private var dispenser
 
     var body: some View {
@@ -222,7 +233,7 @@ struct PumpCard: View {
             stepButton("plus", label: "More \(pump.name.lowercased())", by: Dose.step)
         }
         if dispenser.calibrations[pump] == nil {
-            Button("Calibrate before first use", action: calibrate).buttonStyle(BigButtonStyle(kind: .soft))
+            Button("Calibrate before first use") { open(.calibrate(pump)) }.buttonStyle(BigButtonStyle(kind: .soft))
         } else {
             if let note = note(for: ml) {
                 Text(note).font(.subheadline).foregroundStyle(Color.quietInk)
@@ -231,7 +242,9 @@ struct PumpCard: View {
                 Button("Dispense only this") { dispenser.dispense([pump: ml]) }
                     .disabled(!dispenser.canStart || editing.wrappedValue != nil || dispenser.milliseconds(ml, for: pump) == nil)
                 Spacer()
-                Button("Calibrate", action: calibrate)
+                Button("Fill tube") { open(.fillTube(pump)) }
+                Spacer()
+                Button("Calibrate") { open(.calibrate(pump)) }
             }
             .font(.subheadline.weight(.semibold))
             .frame(minHeight: 44)

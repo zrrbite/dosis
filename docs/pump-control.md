@@ -64,9 +64,17 @@ With a free Apple account the app stops opening after [7 days](https://developer
 
 To try the app without hardware, run it in the iOS Simulator. It uses simulated pumps there.
 
+## Filling a tube
+
+Air in the tube makes the dose too small. Fill the tube before calibrating, after changing a bottle, and whenever you see air in it:
+
+1. Put both ends of the tube in the bottle, so nothing is wasted.
+2. Press "Fill tube" for that mineral in the app and run the pump until no bubbles are left. It stops by itself after 30 seconds, and you can run it again.
+3. Wipe the tip and put it back over the glass.
+
 ## Calibration
 
-The app runs the pump five times for 5 seconds into one cup, and you enter the total weight:
+Calibration is done by hand, with a kitchen scale that shows 0.1 g or better. The app starts with filling the tube. It then runs the pump five times for 5 seconds into one cup, and you enter the total weight:
 
 ```
 ml per second = total grams / 1.01 / (runs × 5)
