@@ -93,7 +93,7 @@ The pumps on hand are [this 12 V dosing pump](https://bitbyg.dk/shop/12v-perista
 - This is not in the totals above. The stand model uses about 2.1 m of tube, so 3 m is enough, but this food-grade tube only comes on a 25 m roll. The tube price was last seen in October 2026.
 - The connectors are only needed if the pumps have loose tube ends instead of barbs. The shop does not say whether they are food approved.
 - The 2 mm tube has to stretch onto the barbs. That should hold it tight, but the fit has not been tried.
-- **The tube inside the pump also touches the minerals.** The shop does not say what it is made of. Ask before using the pump for drinks.
+- **The tube inside the pump also touches the minerals**, so a food-grade hose alone is not enough. The shop does not say what the pump's own tube is made of. Ask before using the pump for drinks.
 
 ### Is a cheap pump accurate enough?
 

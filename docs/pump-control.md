@@ -84,6 +84,8 @@ ml per second = total grams / 1.01 / (runs × 5)
 
 1.01 g/ml is an estimate for a ×100 concentrate. With plain water the result is about 1% off. Short runs are used because starting and stopping matter most in small doses. Recalibrate after changing a tube.
 
+The pumps run faster on a higher voltage, so doses follow the supply too. Calibrate with the supply you will use, and again when you move from a bench supply to a 12 V adapter.
+
 ## Bluetooth messages
 
 The controller advertises as "Dosis". Numbers are little-endian.
