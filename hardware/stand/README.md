@@ -46,7 +46,7 @@ Each cap needs a hole for the 4 mm hose and a small second hole that lets air in
 
 - The board screws onto four posts with four M3 x 8 screws. USB and the 12 V plug sit at the side opening.
 - Tape the 5 V module (LM2596, size not confirmed) to the floor, on the far side from the plugs.
-- Four 12.2 mm holes on top take the buttons: stop, and one dispense button each for Mg, Ca and HCO3, named on the box. Check that yours fit. The model allows 28 mm behind the panel for each, the depth the shop gives for its 12 mm buttons.
+- Four 12.2 mm holes on top take the buttons: stop, and one dispense button for each pump, numbered 1, 2 and 3 on the box. The same numbers are above the pumps and under the bottles, and each bottle place has a shallow bed, 36 x 12 mm, for a stick-on label with the mineral in it now. Check that yours fit. The model allows 28 mm behind the panel for each, the depth the shop gives for its 12 mm buttons.
 - The dispense buttons plug into a 4-pin header on the board. `box_modules.stl` has no holes for them.
 - Pump and button wires leave through the openings underneath, so drips can't run in.
 - The lid takes four M3 x 8 screws. The box bolts to the back panel with four M3 x 10 screws and nuts.
