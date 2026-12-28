@@ -218,7 +218,8 @@ struct WaterPlan: Codable, Equatable {
             for next in limits.indices where next >= start { tryLimits(from: next + 1, active + [next]) }
         }
         tryLimits(from: 0, [])
-        return best.map { $0 < 1e-6 ? 0 : $0 }
+        // Less than 1 mg per litre changes no level by a whole ppm, and is no dose at all.
+        return best.map { $0 < 1e-3 ? 0 : $0 }
     }
 
     /// Gauss-Jordan elimination. Nil when there is no single answer.

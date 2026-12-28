@@ -123,6 +123,13 @@ final class BeerWaterTests: XCTestCase {
         XCTAssertEqual(hard.result(waterMl: 1000, bottles: [stock(.calciumChloride)]).levels[.calcium], 110)
     }
 
+    /// The water of the other doses thins out a level that was met, which must not ask for a tiny dose.
+    func testLevelAlreadyMetNeedsNoDose() {
+        let mg = stock(.magnesiumSulfate, 250), ca = stock(.calciumChloride, 250)
+        let plan = WaterPlan(source: [.magnesium: 5], target: [.magnesium: 5, .calcium: 75])
+        XCTAssertEqual(Set(plan.result(waterMl: 20_000, bottles: [mg, ca]).ml.keys), [ca.id])
+    }
+
     func testSuggestsMinerals() {
         XCTAssertEqual(WaterPlan(target: [.calcium: 60, .chloride: 106]).bestThree(), [.calciumChloride])
         XCTAssertEqual(WaterPlan(target: [.sodium: 39, .chloride: 61]).bestThree(), [.sodiumChloride])
