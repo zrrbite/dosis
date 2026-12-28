@@ -2,21 +2,21 @@ partdown 3
 part "12 V peristaltic pump" {
   material "ABS"
   color "#26282b"
-  mass 200 g
+  mass 105 g
   bought
-  // rough: drawn from photos and a similar pump's data (27 mm motor, 50 mm between holes)
+  // Motor, head and tube sizes from the shop page (bitbyg.dk, 12 V dosing pump). The flange and its holes are guessed.
   sketch flange_plan on xy {
     outline = polygon([[-30 mm, -8 mm], [-22 mm, -17 mm], [22 mm, -17 mm], [30 mm, -8 mm], [30 mm, 8 mm], [22 mm, 17 mm], [-22 mm, 17 mm], [-30 mm, 8 mm]], corner: 2 mm) - repeat(circle(d: 2.7 mm), at: [[-25 mm, 0], [25 mm, 0]])
   }
   flange_plate = extrude(flange_plan, 3 mm)
-  sketch head_plan on flange_plate.top { outline = circle(d: 36 mm) + rect(33 mm, 20 mm, center: [0, 11 mm], corner: 2 mm) }
-  head = extrude(head_plan, 19 mm)
+  sketch head_plan on flange_plate.top { outline = circle(d: 31.7 mm) + rect(30 mm, 18 mm, center: [0, 10 mm], corner: 2 mm) }
+  head = extrude(head_plan, 20.1 mm)
   head_edge = fillet(edges(head.end, head.sides), 2.5 mm)
-  sketch motor_plan on flange_plate.bottom { outline = circle(d: 27 mm) }
-  motor = extrude(motor_plan, 42 mm)
+  sketch motor_plan on flange_plate.bottom { outline = circle(d: 27.6 mm) }
+  motor = extrude(motor_plan, 37.9 mm)
   color motor.sides "#efeee9"
   color motor.end "#d9d8cf"
-  sketch stub_plan on xz(-15 mm) { outline = repeat(circle(d: 4 mm), at: [[-9 mm, 13 mm], [9 mm, 13 mm]]) }
+  sketch stub_plan on xz(-15 mm) { outline = repeat(circle(d: 4.7 mm), at: [[-9 mm, 13 mm], [9 mm, 13 mm]]) }
   stubs = extrude(stub_plan, 17 mm, down: true)
   color stubs.sides "#dfe6e6"
   frame back = place(flange_plate.bottom, at: [0, 0])

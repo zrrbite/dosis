@@ -5,10 +5,10 @@ part "Pump plate" {
   made by print(walls: 4, infill: 40)
   or made by print(process: "SLS"), material "PA12"
 
-  // rough: sizes of a similar 27 mm pump, not measured on the real one. The slots allow for that.
+  // Motor 27.6 mm from the shop page. The hole spacing is not listed, so the slots take 45 to 53 mm.
   param motor_d = 29 mm in 20..44 mm "Motor opening"
   param hole_gap = 49 mm in 34..53 mm "Distance between pump holes"
-  param slot_play = 4 mm in 0..8 mm "Length of the slots"
+  param slot_play = 8 mm in 0..8 mm "Length of the slots"
   param screw_d = 2.9 mm in 2.4..4.5 mm "Pump screw holes"
   param t = 4 mm in 3..6 mm "Plate thickness"
 
