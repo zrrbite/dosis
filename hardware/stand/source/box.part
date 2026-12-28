@@ -41,7 +41,7 @@ part "Electronics box" {
   }
   under = cut(under_plan, from: -h / 2 - 2 mm, depth: 8 mm)
   // A stop button on top, clear of the board's screw terminals and ESP32
-  // One dispense button per pump beside it: magnesium, calcium, bicarbonate from left to right seen from the front
+  // One dispense button per pump: 1, 2, 3 from left to right seen from the front
   sketch top_plan on xz {
     stop = circle(d: 12.2 mm, center: [10 mm, 25 mm])
     dose = repeat(circle(d: 12.2 mm), at: [[-30 mm, 25 mm], [-50 mm, 25 mm], [-70 mm, 25 mm]])
@@ -50,9 +50,9 @@ part "Electronics box" {
   button = cut(top_plan, from: h / 2 - 6 mm, depth: 8 mm)
   // Names on top, read from the front of the stand
   sketch labels on body.sides.near([-50 mm, h / 2, 10 mm]) {
-    mg = text("Mg", height: 5 mm, font: bold, at: [30 mm, 8 mm], align: center)
-    ca = text("Ca", height: 5 mm, font: bold, at: [50 mm, 8 mm], align: center)
-    hco = text("HCO3", height: 5 mm, font: bold, at: [70 mm, 8 mm], align: center)
+    n1 = text("1", height: 5 mm, font: bold, at: [30 mm, 8 mm], align: center)
+    n2 = text("2", height: 5 mm, font: bold, at: [50 mm, 8 mm], align: center)
+    n3 = text("3", height: 5 mm, font: bold, at: [70 mm, 8 mm], align: center)
     halt = text("STOP", height: 5 mm, font: bold, at: [-10 mm, 8 mm], align: center)
   }
   label_cut = cut(labels, depth: 0.8 mm)
@@ -65,8 +65,8 @@ part "Electronics box" {
   frame pcb_screw_seats = axis(pcb_pilots, at: pcb_posts.end)
   frame reg_seat = place(origin: [-50 mm, -16 mm, back], z: [0, 0, 1], x: [1, 0, 0])
   frame stop_seat = place(origin: [10 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
-  frame mg_seat = place(origin: [-30 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
-  frame ca_seat = place(origin: [-50 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
-  frame hco3_seat = place(origin: [-70 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
+  frame dose_1 = place(origin: [-30 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
+  frame dose_2 = place(origin: [-50 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
+  frame dose_3 = place(origin: [-70 mm, h / 2, 25 mm], z: [0, 1, 0], x: [1, 0, 0])
   frame print_bed = place(body.start, at: [0, 0])
 }

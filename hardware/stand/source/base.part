@@ -72,13 +72,15 @@ part "Base tray" {
   ear_holes_right = hole(ear_right.end, at: [[panel_y - 12 mm, 26 mm], [panel_y - 12 mm, 41 mm]], d: 3.4 mm, depth: 6 mm)
   ear_holes_left = hole(ear_left.ear_right.end, at: [[-(panel_y - 12 mm), 26 mm], [-(panel_y - 12 mm), 41 mm]], d: 3.4 mm, depth: 6 mm)
 
-  // A name under each bottle, so that they go back in the right place
+  // A pump number under each bottle, and a shallow bed beside it for a stick-on label with the mineral
   sketch names on xz {
-    mg = text("Mg", height: 7 mm, font: bold, at: [-pitch, 6 mm], align: center)
-    ca = text("Ca", height: 7 mm, font: bold, at: [0, 6 mm], align: center)
-    hco = text("HCO3", height: 7 mm, font: bold, at: [pitch, 6 mm], align: center)
+    n1 = text("1", height: 9 mm, font: bold, at: [-pitch - 22 mm, 5 mm], align: center)
+    n2 = text("2", height: 9 mm, font: bold, at: [-22 mm, 5 mm], align: center)
+    n3 = text("3", height: 9 mm, font: bold, at: [pitch - 22 mm, 5 mm], align: center)
   }
   name_cut = cut(names, depth: 0.8 mm)
+  sketch label_beds on xz { outline = repeat(rect(36 mm, 12 mm, center: [6 mm, 9.5 mm], corner: 1.5 mm), at: [[-pitch, 0], [0, 0], [pitch, 0]]) }
+  beds = cut(label_beds, depth: 0.6 mm)
   foot_edge = chamfer(edges(tray_floor.bottom, tray_floor.sides), 0.6 mm)
 
   frame print_bed = place(tray_floor.bottom, at: [0, 0])

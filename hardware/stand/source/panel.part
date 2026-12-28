@@ -83,6 +83,13 @@ part "Back panel" {
 
   frame print_bed = place(panel.back, at: [0, 0])
   frame origin = place(origin: [0, 0, 0], z: [0, 0, 1])
+  // Pump numbers above the pumps, where they show over the bottles
+  sketch numbers on panel.front {
+    n1 = text("1", height: 7 mm, font: bold, at: [-p + 10 mm, pump_z + 33.5 mm], align: center)
+    n2 = text("2", height: 7 mm, font: bold, at: [10 mm, pump_z + 33.5 mm], align: center)
+    n3 = text("3", height: 7 mm, font: bold, at: [p + 10 mm, pump_z + 33.5 mm], align: center)
+  }
+  number_cut = cut(numbers, depth: 0.8 mm)
   frame seat_1 = place(panel.front, at: [-p, pump_z])
   frame seat_2 = place(panel.front, at: [0, pump_z])
   frame seat_3 = place(panel.front, at: [p, pump_z])
