@@ -16,20 +16,14 @@ struct CalibrationView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    step("1. Fill the tube", "Run the pump until liquid reaches the tip, then press Stop.") {
-                        if runningPurpose == .fillTube {
-                            stopButton
-                        } else {
-                            Button("Fill the tube") { begin { dispenser.fillTube(pump) } }
-                                .buttonStyle(BigButtonStyle(kind: .soft))
-                                .disabled(!dispenser.canStart)
-                        }
+                    step("1. Fill the tube", "Air in the tube would make every dose too small.") {
+                        FillTubeStep(pump: pump)
                     }
                     step("2. Run it \(suggestedRuns) times",
-                         "Put an empty cup on the scale under the tip and zero the scale. Do not empty the cup between runs.") {
+                         "Wipe the tip and put it over an empty cup on the scale. Leave the other end in the bottle. Zero the scale once, and do not empty the cup between runs.") {
                         Text("\(runs) of \(suggestedRuns) runs done").font(.headline)
                         if runningPurpose == .calibration {
-                            stopButton
+                            StopButton()
                         } else {
                             Button("Run for 5 seconds") { begin { dispenser.calibrationRun(pump) } }
                                 .buttonStyle(BigButtonStyle())
@@ -100,13 +94,6 @@ struct CalibrationView: View {
     private var runningPurpose: PumpRun.Purpose? {
         if case .running(let run, _, _) = dispenser.activity { return run.purpose }
         return nil
-    }
-
-    private var stopButton: some View {
-        Button("Stop") {
-            if dispenser.linkState == .connected { dispenser.stop() } else { dispenser.dismiss() }
-        }
-        .buttonStyle(BigButtonStyle(kind: .stop))
     }
 
     private func begin(_ run: () -> Void) {
