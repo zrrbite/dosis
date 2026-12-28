@@ -18,9 +18,9 @@ SPACE = uuid.UUID("7d9a0001-5c3b-4e0e-9a55-d05150000001")
 BLOCKS = [
     ("12 V in and 5 V for the ESP32", (15, 15), (265, 60), "power"),
     ("Stop button, and how the ESP32 sees it", (15, 80), (265, 55), "stop"),
-    ("Pump 1: magnesium (GPIO 25)", (15, 140), (265, 44), "pump1"),
-    ("Pump 2: calcium (GPIO 26)", (15, 188), (265, 44), "pump2"),
-    ("Pump 3: bicarbonate (GPIO 27)", (15, 236), (265, 44), "pump3"),
+    ("Pump 1 (GPIO 25)", (15, 140), (265, 44), "pump1"),
+    ("Pump 2 (GPIO 26)", (15, 188), (265, 44), "pump2"),
+    ("Pump 3 (GPIO 27)", (15, 236), (265, 44), "pump3"),
     ("ESP32-DevKitC V4 sockets (hole 1 stays empty)", (285, 15), (120, 78), "esp32"),
     ("Dispense buttons (GPIO 21, 19 and 18)", (285, 96), (120, 46), "buttons"),
     ("For sensors later: three signals and one analog input", (285, 145), (120, 92), "sensors"),

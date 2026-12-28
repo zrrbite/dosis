@@ -15,9 +15,9 @@ This is a computer model, with the outside parts spread out so the wires are eas
 
 ## What it does
 
-- **Pumps:** one MOSFET per pump, on GPIO 25, 26 and 27 as the controller program expects. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
+- **Pumps:** one MOSFET each for pump 1, 2 and 3, on GPIO 25, 26 and 27 as the controller program expects. The board only knows the numbers, so any pump can give any mineral. Today that is magnesium, calcium and bicarbonate, in that order. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
 - **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't. That is only certain from about 10.3 V at the 12 V socket, so set a bench supply to 12 V, not lower.
-- **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
+- **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (pump 1), 19 (pump 2) and 18 (pump 3) to ground when pressed.
 - **Sensors later:** a 7-pin `SENSORS` connector, so a flow meter per pump can be added without a new board. The controller program does not read it yet. Calibration is done by hand.
 - **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A. The three pumps are listed at 80 mA each, so about 0.24 A together. A motor draws more as it starts. A diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
 
@@ -70,6 +70,8 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [4-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x4p) | J9 | 1 | 1.50 |
 | [8-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x8p), snap off one pin | J10 | 1 | 3.50 |
 | [12 V 1.5 A power supply](https://www.electrokit.com/en/batterieliminator-12vdc-1.5a) | | 1 | 129 |
+
+The button colours only tell the pumps apart. The pictures use blue for pump 1, green for pump 2 and yellow for pump 3.
 
 Buy both DC jacks, because I could not find their dimensions. The board needs the common type with three flat legs. If neither fits, solder wires from a jack to the same holes.
 
