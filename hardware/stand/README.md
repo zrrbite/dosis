@@ -4,13 +4,14 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 
 **Not yet printed or load tested.** Have someone qualified check the design before you use it.
 
+**The pump** is the [12 V dosing pump from bitbyg.dk](https://bitbyg.dk/shop/12v-peristaltic-doserings-pumpe/): motor 27.6 x 37.9 mm, head 31.7 x 20.1 mm, tube 2.5 x 4.7 mm (inside x outside). A metre of that tube holds about 5 ml.
+
 **Measure before printing.** These sizes are guesses:
 
 | What | Assumed | Change it in |
 |---|---|---|
 | Bottle (250 ml lab bottle) | 70 mm across, 143 mm high | `source/base.part` (`bottle_d`), `source/bottle.part` |
-| Pump | 27 mm motor, flange holes about 50 mm apart | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
-| Hose | 4 mm outside diameter | `source/panel.part` (`hose_od`) |
+| Pump flange holes (not listed by the shop) | 49 mm apart, slots take 45 to 53 mm | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
 | Controller board | 97 x 58 mm, holes 89 x 51 mm apart, tallest part 27 mm, from its design | `source/box.part` (`pcb_holes`) |
 | ESP32, ready-made modules only | DevKitC V4, 55 x 28 mm, pin rows 25.4 mm apart | `source/esp32_tray.part` (`len`, `wid`, `row_gap`) |
 
