@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Source of AppIcon.png. A drop of water holding the three mineral colours from Style.swift. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F2E37"/>
+      <stop offset="1" stop-color="#0E161B"/>
+    </linearGradient>
+    <clipPath id="drop">
+      <path d="M512 132 C 590 262 772 432 772 622 A 260 260 0 0 1 252 622 C 252 432 434 262 512 132 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ground)"/>
+  <g clip-path="url(#drop)">
+    <rect width="1024" height="1024" fill="#EAF0F2"/>
+    <path d="M200 470 C 330 400 430 540 560 470 S 760 420 830 470 V 1024 H 200 Z" fill="#7C8CF0"/>
+    <path d="M200 610 C 310 670 440 540 560 610 S 750 660 830 600 V 1024 H 200 Z" fill="#E8772E"/>
+    <path d="M200 750 C 320 690 440 810 570 745 S 750 710 830 755 V 1024 H 200 Z" fill="#67B9BD"/>
+  </g>
+</svg>

@@ -65,6 +65,13 @@ struct Calibration: Codable, Equatable {
         return Int(ms)
     }
 
+    /// What one run can give, within both the dose limits and the controller's time limits.
+    var doseRange: ClosedRange<Double> {
+        let low = max(Dose.range.lowerBound, ml(afterMilliseconds: PumpProtocol.runMilliseconds.lowerBound))
+        let high = min(Dose.range.upperBound, ml(afterMilliseconds: PumpProtocol.runMilliseconds.upperBound))
+        return low...max(low, high)
+    }
+
     func ml(afterMilliseconds ms: Int) -> Double {
         mlPerSecond * Double(ms) / 1000
     }

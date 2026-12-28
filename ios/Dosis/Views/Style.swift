@@ -62,6 +62,28 @@ struct BigButtonStyle: ButtonStyle {
     }
 }
 
-func mlText(_ ml: Double, decimals: Int = 1) -> String {
-    ml.formatted(.number.precision(.fractionLength(decimals))) + " ml"
+/// Shows a second decimal only when there is one, as in 1.75 ml.
+func mlText(_ ml: Double) -> String {
+    ml.formatted(.number.precision(.fractionLength(1...2))) + " ml"
+}
+
+func literText(_ ml: Double) -> String {
+    (ml / 1000).formatted(.number.precision(.fractionLength(0...3))) + " L"
+}
+
+struct StepButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.title3.weight(.semibold))
+                .frame(width: 56, height: 52)
+                .background(Color.softButton, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonRepeatBehavior(.enabled)
+        .accessibilityLabel(label)
+    }
 }

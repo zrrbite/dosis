@@ -119,10 +119,11 @@ final class Dispenser {
 
     // MARK: Buttons on the board
 
-    /// What the buttons should give: the doses of the selected drink.
+    /// What the buttons should give: the selected drink's doses for the water last entered.
+    /// A dose that can't be given is left out, so its button does nothing.
     var wantedButtons: PumpTimes {
         PumpTimes(Dictionary(uniqueKeysWithValues: drink.pumps.compactMap { pump in
-            milliseconds(drink.ml(of: pump), for: pump).map { (pump, $0) }
+            drinkMilliseconds(for: pump).map { (pump, $0) }
         }))
     }
 
@@ -166,13 +167,45 @@ final class Dispenser {
         calibrations[pump]?.milliseconds(forMl: ml)
     }
 
+    enum DoseProblem: Equatable {
+        case notCalibrated
+        /// The dose is outside what one run can give. Holds the water amount that would just work.
+        case tooSmall(leastWaterMl: Double), tooLarge(mostWaterMl: Double)
+    }
+
+    /// Why a pump can't give its dose of the drink. The dose is never quietly changed to fit,
+    /// because the water would then come out at the wrong strength.
+    func doseProblem(for pump: Pump) -> DoseProblem? {
+        guard let range = calibrations[pump]?.doseRange else { return .notCalibrated }
+        let ml = drink.scaledMl(of: pump)
+        let waterPerMl = drink.recipeWaterMl / drink.ml(of: pump)
+        // The margin keeps a dose that is exactly at a limit from failing on rounding.
+        if ml < range.lowerBound - 1e-6 {
+            return .tooSmall(leastWaterMl: (range.lowerBound * waterPerMl / 10 - 1e-6).rounded(.up) * 10)
+        }
+        if ml > range.upperBound + 1e-6 {
+            return .tooLarge(mostWaterMl: (range.upperBound * waterPerMl / 10 + 1e-6).rounded(.down) * 10)
+        }
+        return nil
+    }
+
+    private func drinkMilliseconds(for pump: Pump) -> Int? {
+        doseProblem(for: pump) == nil ? milliseconds(drink.scaledMl(of: pump), for: pump) : nil
+    }
+
     /// True when every chosen pump can give its dose.
     var drinkIsReady: Bool {
-        !drink.pumps.isEmpty && drink.pumps.allSatisfy { milliseconds(drink.ml(of: $0), for: $0) != nil }
+        !drink.pumps.isEmpty && drink.pumps.allSatisfy { doseProblem(for: $0) == nil }
     }
 
     func dispenseDrink() {
-        dispense(Dictionary(uniqueKeysWithValues: drink.pumps.map { ($0, drink.ml(of: $0)) }))
+        guard drinkIsReady else { return }
+        dispense(Dictionary(uniqueKeysWithValues: drink.pumps.map { ($0, drink.scaledMl(of: $0)) }))
+    }
+
+    func dispenseOnly(_ pump: Pump) {
+        guard doseProblem(for: pump) == nil else { return }
+        dispense([pump: drink.scaledMl(of: pump)])
     }
 
     /// Runs the pumps one after another, in pump order. Does nothing unless all of them can run.

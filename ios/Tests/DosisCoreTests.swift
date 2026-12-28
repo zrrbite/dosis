@@ -134,6 +134,83 @@ final class DosisCoreTests: XCTestCase {
         XCTAssertEqual(dispenser.drinks.count, 1)
     }
 
+    // MARK: Water amount
+
+    func testDosesScaleWithTheWater() {
+        calibrateAll(1)
+        dispenser.drink.setWaterMl(500)
+        XCTAssertEqual(dispenser.drink.ml(of: .magnesium), 5)
+        XCTAssertEqual(dispenser.drink.scaledMl(of: .magnesium), 2.5)
+        XCTAssertEqual(dispenser.drink.totalMl, 5)
+        dispenser.dispenseDrink()
+        guard case .running(let run, _, _) = dispenser.activity else { return XCTFail("\(dispenser.activity)") }
+        XCTAssertEqual(run.times, PumpTimes([.magnesium: 2500, .bicarbonate: 2500]))
+        XCTAssertEqual(run.purpose, .dose(ml: [.magnesium: 2.5, .bicarbonate: 2.5]))
+    }
+
+    func testRecipeCanBeForAnotherAmountOfWater() {
+        dispenser.drink.setRecipeWaterMl(20_000)
+        dispenser.drink.setWaterMl(10_000)
+        XCTAssertEqual(dispenser.drink.scaledMl(of: .magnesium), 2.5)
+    }
+
+    func testButtonsFollowTheWaterAndWorkWithoutThePhone() {
+        calibrateAll(1)
+        dispenser.drink.setWaterMl(500)
+        waitForButtons()
+        XCTAssertEqual(link.buttons, PumpTimes([.magnesium: 2500, .bicarbonate: 2500]))
+        link.disconnect()
+        XCTAssertEqual(link.buttons[.magnesium], 2500)
+    }
+
+    func testDoseOutsideTheLimitsIsRefusedNotChanged() {
+        calibrateAll(1)
+        dispenser.drink.setMl(10, of: .bicarbonate)
+        dispenser.drink.setWaterMl(2000)
+        XCTAssertTrue(dispenser.drinkIsReady)
+        dispenser.drink.setWaterMl(2100)
+        XCTAssertEqual(dispenser.doseProblem(for: .bicarbonate), .tooLarge(mostWaterMl: 2000))
+        XCTAssertNil(dispenser.doseProblem(for: .magnesium))
+        dispenser.dispenseDrink()
+        dispenser.dispenseOnly(.bicarbonate)
+        XCTAssertEqual(dispenser.activity, .idle)
+        XCTAssertEqual(dispenser.wantedButtons, PumpTimes([.magnesium: 10_500]))
+
+        dispenser.drink.setMl(1, of: .bicarbonate)
+        dispenser.drink.setWaterMl(400)
+        XCTAssertEqual(dispenser.doseProblem(for: .bicarbonate), .tooSmall(leastWaterMl: 500))
+        dispenser.drink.setWaterMl(500)
+        XCTAssertNil(dispenser.doseProblem(for: .bicarbonate))
+    }
+
+    func testSlowPumpLimitsTheWaterByRunTime() {
+        calibrateAll(0.2)
+        dispenser.drink.setWaterMl(3000)
+        XCTAssertEqual(dispenser.doseProblem(for: .magnesium), .tooLarge(mostWaterMl: 2400))
+        dispenser.drink.setWaterMl(2400)
+        XCTAssertTrue(dispenser.drinkIsReady)
+        XCTAssertEqual(dispenser.wantedButtons[.magnesium], 60_000)
+    }
+
+    func testWaterIsRoundedAndKeptInRange() {
+        XCTAssertEqual(Water.clamped(0), 100)
+        XCTAssertEqual(Water.clamped(330.4), 330)
+        XCTAssertEqual(Water.clamped(1e9), 100_000)
+        XCTAssertEqual(Water.clamped(.nan), 100)
+    }
+
+    func testDrinksSavedBeforeWaterAmountsKeepTheirDoses() throws {
+        let id = UUID()
+        let portions = Pump.allCases.map { #"{"pump":\#($0.rawValue),"ml":7.3,"isOn":true}"# }.joined(separator: ",")
+        store.set(Data(#"[{"id":"\#(id.uuidString)","name":"Old","portions":[\#(portions)]}]"#.utf8), forKey: "drinks")
+        open()
+        XCTAssertEqual(dispenser.drinks.map(\.id), [id])
+        XCTAssertEqual(dispenser.drink.scaledMl(of: .calcium), 7.3)
+        dispenser.drink.setWaterMl(500)
+        open()
+        XCTAssertEqual(dispenser.drink.waterMl, 500)
+    }
+
     // MARK: Dispensing
 
     func testDrinkRunsItsPumpsOneAfterAnother() {

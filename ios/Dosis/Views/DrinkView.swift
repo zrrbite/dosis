@@ -6,7 +6,7 @@ struct DrinkView: View {
     @State private var sheet: PumpSheet?
     @State private var naming: Naming?
     @State private var name = ""
-    @FocusState private var editing: Pump?
+    @FocusState private var editing: Field?
 
     private enum Naming { case new, rename }
 
@@ -19,6 +19,7 @@ struct DrinkView: View {
                     if let help = dispenser.connectionHelp {
                         Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
                     }
+                    WaterCard(editing: $editing)
                     ForEach(Pump.allCases) { pump in
                         PumpCard(pump: pump, editing: $editing) { sheet = $0 }
                     }
@@ -109,7 +110,8 @@ struct DrinkView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .foregroundStyle(Color.quietInk)
-            Button(dispenser.drink.pumps.isEmpty ? "Choose a mineral" : "Dispense \(mlText(dispenser.drink.totalMl))") {
+            Button(dispenser.drink.pumps.isEmpty ? "Choose a mineral"
+                : "Dispense \(mlText(dispenser.drink.totalMl)) for \(literText(dispenser.drink.waterMl))") {
                 dispenser.dispenseDrink()
             }
             .buttonStyle(BigButtonStyle())
@@ -122,7 +124,8 @@ struct DrinkView: View {
 
     private var buttonsNote: String {
         if dispenser.buttonsAreUpToDate || dispenser.calibrations.isEmpty {
-            return "Each button on Dosis gives its mineral's dose from this drink. Minerals that are off do nothing."
+            return "Each button on Dosis gives its mineral's dose for \(literText(dispenser.drink.waterMl)) of this drink, "
+                + "also when the phone is away. Minerals that are off, or whose dose is out of range, do nothing."
         }
         return dispenser.linkState == .connected ? "Updating the buttons on Dosis."
             : "The buttons on Dosis still give the earlier doses. They update when the phone connects."
@@ -202,10 +205,78 @@ enum PumpSheet: Identifiable, Hashable {
     var id: Self { self }
 }
 
+/// The number being typed.
+enum Field: Hashable {
+    case water, recipeWater, dose(Pump)
+}
+
+/// How much water there is now, and how much the recipe's doses are for.
+struct WaterCard: View {
+    let editing: FocusState<Field?>.Binding
+    @Environment(Dispenser.self) private var dispenser
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your water").font(.headline)
+            HStack(spacing: 12) {
+                StepButton(symbol: "minus", label: "Less water") { step(-Water.step) }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    field("Water in litres", water, .water)
+                        .font(.system(size: 36, weight: .bold).monospacedDigit())
+                    Text("L").font(.headline)
+                }
+                .frame(maxWidth: .infinity)
+                StepButton(symbol: "plus", label: "More water") { step(Water.step) }
+            }
+            HStack(spacing: 8) {
+                Text("The doses below are for")
+                HStack(spacing: 4) {
+                    field("Water the doses are for, in litres", recipeWater, .recipeWater)
+                    Text("L")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ink)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Color.softButton, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+                .onTapGesture { editing.wrappedValue = .recipeWater }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.quietInk)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func field(_ label: String, _ liters: Binding<Double>, _ field: Field) -> some View {
+        // The placeholder sets the least width, so it is short.
+        TextField("0", value: liters, format: .number.precision(.fractionLength(0...3)))
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .focused(editing, equals: field)
+            .fixedSize()
+            .accessibilityLabel(label)
+    }
+
+    private var water: Binding<Double> {
+        Binding(get: { dispenser.drink.waterMl / 1000 }, set: { dispenser.drink.setWaterMl($0 * 1000) })
+    }
+
+    private var recipeWater: Binding<Double> {
+        Binding(get: { dispenser.drink.recipeWaterMl / 1000 }, set: { dispenser.drink.setRecipeWaterMl($0 * 1000) })
+    }
+
+    private func step(_ ml: Double) {
+        dispenser.drink.setWaterMl(dispenser.drink.waterMl + ml)
+    }
+}
+
 /// One mineral in the drink: on or off, and its dose.
 struct PumpCard: View {
     let pump: Pump
-    let editing: FocusState<Pump?>.Binding
+    let editing: FocusState<Field?>.Binding
     let open: (PumpSheet) -> Void
     @Environment(Dispenser.self) private var dispenser
 
@@ -228,31 +299,37 @@ struct PumpCard: View {
     }
 
     @ViewBuilder private var dose: some View {
-        let ml = dispenser.drink.ml(of: pump)
+        let drink = dispenser.drink
+        let problem = dispenser.doseProblem(for: pump)
         HStack(spacing: 12) {
-            stepButton("minus", label: "Less \(pump.name.lowercased())", by: -Dose.step)
+            StepButton(symbol: "minus", label: "Less \(pump.name.lowercased())") { step(-Dose.step) }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 TextField("Dose", value: mlBinding, format: .number.precision(.fractionLength(1)))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(.system(size: 36, weight: .bold).monospacedDigit())
-                    .focused(editing, equals: pump)
+                    .focused(editing, equals: .dose(pump))
                     .fixedSize()
                     .accessibilityLabel("\(pump.name) dose in millilitres")
                 Text("ml").font(.headline)
             }
             .frame(maxWidth: .infinity)
-            stepButton("plus", label: "More \(pump.name.lowercased())", by: Dose.step)
+            StepButton(symbol: "plus", label: "More \(pump.name.lowercased())") { step(Dose.step) }
         }
-        if dispenser.calibrations[pump] == nil {
+        if drink.waterMl != drink.recipeWaterMl {
+            Text("\(mlText(drink.scaledMl(of: pump))) for your \(literText(drink.waterMl))")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+        }
+        if problem == .notCalibrated {
             Button("Calibrate before first use") { open(.calibrate(pump)) }.buttonStyle(BigButtonStyle(kind: .soft))
         } else {
-            if let note = note(for: ml) {
+            if let note = note(problem) {
                 Text(note).font(.subheadline).foregroundStyle(Color.quietInk)
             }
             HStack {
-                Button("Dispense only this") { dispenser.dispense([pump: ml]) }
-                    .disabled(!dispenser.canStart || editing.wrappedValue != nil || dispenser.milliseconds(ml, for: pump) == nil)
+                Button("Dispense only this") { dispenser.dispenseOnly(pump) }
+                    .disabled(!dispenser.canStart || editing.wrappedValue != nil || problem != nil)
                 Spacer()
                 Button("Prime tube") { open(.prime(pump)) }
                 Spacer()
@@ -271,23 +348,18 @@ struct PumpCard: View {
         Binding(get: { dispenser.drink.ml(of: pump) }, set: { dispenser.drink.setMl($0, of: pump) })
     }
 
-    private func note(for ml: Double) -> String? {
-        if dispenser.milliseconds(ml, for: pump) == nil {
-            return "This would take the pump more than a minute. Choose a smaller dose."
+    private func note(_ problem: Dispenser.DoseProblem?) -> String? {
+        switch problem {
+        case .tooLarge(let most):
+            "Too much for one go. With this dose, Dosis can treat at most \(literText(most)) at a time."
+        case .tooSmall(let least):
+            "Too little to measure. With this dose, Dosis needs at least \(literText(least)) of water."
+        case .notCalibrated: nil
+        case nil: dispenser.drink.scaledMl(of: pump) < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
         }
-        return ml < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
     }
 
-    private func stepButton(_ symbol: String, label: String, by change: Double) -> some View {
-        Button {
-            dispenser.drink.setMl(dispenser.drink.ml(of: pump) + change, of: pump)
-        } label: {
-            Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .frame(width: 56, height: 52)
-                .background(Color.softButton, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonRepeatBehavior(.enabled)
-        .accessibilityLabel(label)
+    private func step(_ ml: Double) {
+        dispenser.drink.setMl(dispenser.drink.ml(of: pump) + ml, of: pump)
     }
 }
