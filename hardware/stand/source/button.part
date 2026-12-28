@@ -4,8 +4,8 @@ part "Panel button" {
   color "#d9d9d9"
   mass 6 g
   bought
-  // Stand-in for a 12 mm panel button. Depth behind the panel is a guess
-  param depth = 25 mm in 18..30 mm "Depth behind the panel"
+  // Stand-in for a 12 mm panel button. Depth from the shop page, not measured
+  param depth = 28 mm in 18..30 mm "Depth behind the panel"
   sketch cap_plan on xy { outline = circle(d: 15 mm) }
   cap = extrude(cap_plan, 4 mm)
   sketch body_plan on xy(-(2.5 mm + depth)) { outline = circle(d: 12 mm) }

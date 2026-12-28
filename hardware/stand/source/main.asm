@@ -23,7 +23,7 @@ assembly "Dosis dispenser stand" {
   use lid = part("lid.part")
   use pcb = part("controller.part")
   use reg = part("regulator.part")
-  use stop_button = part("button.part", depth: 28 mm)
+  use stop_button = part("button.part")
   use button_mg = part("button.part")
   use button_ca = part("button.part")
   use button_hco3 = part("button.part")
