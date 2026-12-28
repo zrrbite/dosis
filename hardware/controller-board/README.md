@@ -19,7 +19,7 @@ This is a computer model, with the outside parts spread out so the wires are eas
 - **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't.
 - **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
 - **Sensors later:** a 7-pin `SENSORS` connector, so a flow meter per pump can be added without a new board. The controller program does not read it yet. Calibration is done by hand.
-- **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A, and a diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
+- **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A. The three pumps are listed at 80 mA each, so about 0.24 A together. A motor draws more as it starts. A diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
 
 ## The sensor connector
 
@@ -34,7 +34,7 @@ This is a computer model, with the outside parts spread out so the wires are eas
 - Three flow meters share `5V` and `GND` and use one signal pin each.
 - A MOSFET per signal pin keeps 5 V away from the ESP32. The pins also work outwards, so an HX711 scale amplifier could use `S1` for data and `S2` for its clock, with 3.3 V as its supply. The clock must run slowly, with about 20 µs per step.
 - A TDS module with a voltage output could use `A`.
-- Choose flow meters for the pumps' real flow. The common YF-S401 is [rated from 0.3 litres a minute](https://www.tinytronics.nl/shop/en/sensors/liquid/yf-s401-water-flow-sensor), and small pumps like these are usually listed at up to 0.1.
+- Choose flow meters for the pumps' real flow. The [pumps on hand](https://bitbyg.dk/shop/12v-peristaltic-doserings-pumpe/) are listed at 20 to 60 ml a minute. The common YF-S401 is [rated from 300 ml a minute](https://www.tinytronics.nl/shop/en/sensors/liquid/yf-s401-water-flow-sensor), so it does not suit them.
 - The parts for this are Q4 to Q6, R17 to R24, C10 and J10. The board works without them, but they sit under the ESP32 and Q4 to Q6 are tiny, so they are easiest to solder with the rest.
 
 ## Order list
