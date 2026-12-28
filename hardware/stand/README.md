@@ -39,7 +39,8 @@ The pumps, bottles, boards and screws in `source/` are stand-ins for bought part
 
 - The board screws onto four posts with four M3 x 8 screws. USB and the 12 V plug sit at the side opening.
 - Tape the 5 V module (LM2596, size not confirmed) to the floor, on the far side from the plugs.
-- A 12.2 mm hole on top takes the stop button. Check that yours fits and is no deeper than the box.
+- Four 12.2 mm holes on top take the buttons: stop, and one dispense button each for Mg, Ca and HCO3, named on the box. Check that yours fit. The model allows 28 mm behind the panel for stop and 25 mm for the others, which are guesses.
+- The dispense buttons plug into a 4-pin header on the board. `box_modules.stl` has no holes for them.
 - Pump and button wires leave through the openings underneath, so drips can't run in.
 - The lid takes four M3 x 8 screws. The box bolts to the back panel with four M3 x 10 screws and nuts.
 

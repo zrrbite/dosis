@@ -22,6 +22,10 @@ part "Pump controller board" {
   sketch jack_plan on board.end { outline = rect(14 mm, 9 mm, center: [78 mm, 16.6 mm]) }
   jack = extrude(jack_plan, 11 mm)
   color jack.sides "#222222"
+  // Plug for the three dispense buttons
+  sketch plug_plan on board.end { outline = rect(10.2 mm, 5 mm, center: [71 mm, -25.5 mm]) }
+  plug = extrude(plug_plan, 15 mm)
+  color plug.sides "#e8e8e8"
   frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
   frame screw_seats = axis(holes, at: board.end)
 }
