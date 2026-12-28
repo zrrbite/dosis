@@ -16,7 +16,7 @@ This is a computer model, with the outside parts spread out so the wires are eas
 ## What it does
 
 - **Pumps:** one MOSFET per pump, on GPIO 25, 26 and 27 as the controller program expects. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
-- **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't.
+- **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't. That is only certain from about 10.3 V at the 12 V socket, so set a bench supply to 12 V, not lower.
 - **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
 - **Sensors later:** a 7-pin `SENSORS` connector, so a flow meter per pump can be added without a new board. The controller program does not read it yet. Calibration is done by hand.
 - **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A. The three pumps are listed at 80 mA each, so about 0.24 A together. A motor draws more as it starts. A diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
@@ -115,7 +115,7 @@ One prototype comes to about **950 kr** with this board, without filament for th
 ## Putting it together
 
 1. Set the LM2596 module to 5.0 V with a multimeter **before** connecting it. Too much voltage destroys the ESP32.
-2. Solder the six small MOSFETs first, then the low parts, then the tall ones. R14 to R24 and C7 to C10 sit under the ESP32, so press them close to the board. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
+2. Solder the six small MOSFETs first, then the low parts, then the tall ones. R14 to R24 and C7 to C10 sit under the ESP32, so press them close to the board. Push the ESP32 in before you solder C1, the large capacitor, so that C1 can lean away from it. The model leaves only about 0.7 mm between them. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
 3. Wire the module to the three holes at `U1`: IN+ to `12 V in`, OUT+ to `5 V`, and both minus sides to the middle hole. A [TRACO TSR 1-2450](https://www.elextra.dk/p/dc-dc-converter-65-36vdc-ind-til-5vdc-ud-1a-sip3/H43411) (109 kr) fits straight into the holes instead.
 4. Push the ESP32 in with USB at the edge of the board. The sockets have one hole more than the ESP32 has pins. The spare hole is at the antenna end.
 5. If your ESP32 is narrower, put the upper socket in the inner row of holes. Those boards vary, so check that the pin names match first.
