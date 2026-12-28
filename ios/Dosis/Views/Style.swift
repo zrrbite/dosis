@@ -18,14 +18,30 @@ extension Color {
     static let warning = Color(hex: 0xFF8A7A)
 }
 
-extension Pump {
+extension Bottle {
     var color: Color {
-        switch self {
-        case .magnesium: Color(hex: 0x7C8CF0)
-        case .calcium: Color(hex: 0xE8772E)
-        case .bicarbonate: Color(hex: 0x67B9BD)
+        switch salt {
+        case .magnesiumSulfate: Color(hex: 0x7C8CF0)
+        case .calciumChloride: Color(hex: 0xE8772E)
+        case .sodiumBicarbonate: Color(hex: 0x67B9BD)
+        case .calciumSulfate: Color(hex: 0xE3B341)
+        case .sodiumChloride: Color(hex: 0xE07A9B)
+        case .magnesiumChloride: Color(hex: 0xB57BE0)
+        case .potassiumBicarbonate: Color(hex: 0x7FBF6A)
+        case nil: Color(hex: 0xC9B79C)
         }
     }
+
+    /// The formula and strength, as far as they are known.
+    var detail: String {
+        let strength = gramsPerLitre.map { $0.formatted(.number.precision(.fractionLength(0...2))) + " g/L" }
+        let known = [salt?.formula, strength].compactMap { $0 }
+        return known.isEmpty ? "Own mineral" : known.joined(separator: ", ")
+    }
+}
+
+extension Dispenser {
+    func color(of pump: Pump) -> Color { bottle(in: pump)?.color ?? .quietInk }
 }
 
 struct BigButtonStyle: ButtonStyle {

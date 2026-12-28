@@ -8,7 +8,7 @@ Automatic mineral dosing for coffee water. Dosis will use peristaltic pumps, con
 
 ## Controlling the pumps
 
-In the iPhone app you choose a drink, such as Coffee or Beer, which minerals go in and how much water you have. Dispense from the phone, or with a button for each mineral on the board. [`docs/pump-control.md`](docs/pump-control.md) explains the design, setup and Bluetooth messages.
+In the iPhone app you say which mineral is in each of the three pumps, and can change that at any time. Then you choose a drink, such as Coffee or Beer, which minerals go in and how much water you have. Dispense from the phone, or with a button for each pump on the board. [`docs/pump-control.md`](docs/pump-control.md) explains the design, setup and Bluetooth messages.
 
 - [`firmware/dosis_controller`](firmware/dosis_controller): program for the ESP32
 - [`ios`](ios): SwiftUI app, opened with Xcode

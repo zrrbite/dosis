@@ -20,6 +20,7 @@ struct DrinkView: View {
                         Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
                     }
                     WaterCard(editing: $editing)
+                    ForEach(dispenser.missingBottles) { MissingBottleCard(bottle: $0) }
                     ForEach(Pump.allCases) { pump in
                         PumpCard(pump: pump, editing: $editing) { sheet = $0 }
                     }
@@ -50,6 +51,7 @@ struct DrinkView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .guide: PrimingGuideView()
+            case .bottle(let pump): BottleView(pump: pump)
             case .prime(let pump):
                 NavigationStack { PrimeTubePage(pump: pump) }
                     .tint(Color.ink)
@@ -110,8 +112,7 @@ struct DrinkView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .foregroundStyle(Color.quietInk)
-            Button(dispenser.drink.pumps.isEmpty ? "Choose a mineral"
-                : "Dispense \(mlText(dispenser.drink.totalMl)) for \(literText(dispenser.drink.waterMl))") {
+            Button(dispenseTitle) {
                 dispenser.dispenseDrink()
             }
             .buttonStyle(BigButtonStyle())
@@ -122,9 +123,18 @@ struct DrinkView: View {
         .background(Color.ground)
     }
 
+    private var dispenseTitle: String {
+        if dispenser.drink.bottles.isEmpty { return "Choose a mineral" }
+        if let missing = dispenser.missingBottles.first { return "\(missing.name) is not in a pump" }
+        return "Dispense \(mlText(dispenser.drink.totalMl)) for \(literText(dispenser.drink.waterMl))"
+    }
+
     private var buttonsNote: String {
+        if dispenser.buttonsMayBeWrong {
+            return "Don't press the buttons on Dosis until the phone has connected. You changed a bottle, and they still have the old one's doses."
+        }
         if dispenser.buttonsAreUpToDate || dispenser.calibrations.isEmpty {
-            return "Each button on Dosis gives its mineral's dose for \(literText(dispenser.drink.waterMl)) of this drink, "
+            return "Each button on Dosis gives its pump's dose for \(literText(dispenser.drink.waterMl)) of this drink, "
                 + "also when the phone is away. Minerals that are off, or whose dose is out of range, do nothing."
         }
         return dispenser.linkState == .connected ? "Updating the buttons on Dosis."
@@ -200,7 +210,7 @@ struct LinkBadge: View {
 }
 
 enum PumpSheet: Identifiable, Hashable {
-    case guide, prime(Pump), calibrate(Pump)
+    case guide, bottle(Pump), prime(Pump), calibrate(Pump)
 
     var id: Self { self }
 }
@@ -273,7 +283,7 @@ struct WaterCard: View {
     }
 }
 
-/// One mineral in the drink: on or off, and its dose.
+/// One pump: the bottle in it, whether the drink uses that, and the dose.
 struct PumpCard: View {
     let pump: Pump
     let editing: FocusState<Field?>.Binding
@@ -282,53 +292,70 @@ struct PumpCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Toggle(isOn: isOn) {
-                HStack(spacing: 10) {
-                    RoundedRectangle(cornerRadius: 4).fill(pump.color).frame(width: 12, height: 32)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(pump.name).font(.headline)
-                        Text(pump.salt).font(.subheadline).foregroundStyle(Color.quietInk)
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 4).fill(dispenser.color(of: pump)).frame(width: 12, height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(bottle?.name ?? "Empty").font(.headline)
+                    if let bottle { Text(bottle.detail).font(.subheadline).foregroundStyle(Color.quietInk) }
+                }
+                Spacer(minLength: 0)
+                Button { open(.bottle(pump)) } label: {
+                    HStack(spacing: 5) {
+                        Text(pump.name)
+                        Image(systemName: "arrow.left.arrow.right").font(.caption.weight(.semibold))
                     }
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(Color.softButton, in: Capsule())
+                }
+                .fixedSize()
+                .accessibilityLabel("Change the bottle in \(pump.name.lowercased())")
+                if let bottle {
+                    Toggle("Use \(bottle.name) in this drink", isOn: isOn(bottle))
+                        .labelsHidden()
+                        .tint(bottle.color)
                 }
             }
-            .tint(pump.color)
-            if isOn.wrappedValue { dose }
+            if let bottle, dispenser.drink.uses(bottle.id) { dose(bottle) }
         }
         .padding(16)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
     }
 
-    @ViewBuilder private var dose: some View {
+    private var bottle: Bottle? { dispenser.bottle(in: pump) }
+
+    @ViewBuilder private func dose(_ bottle: Bottle) -> some View {
         let drink = dispenser.drink
-        let problem = dispenser.doseProblem(for: pump)
+        let problem = dispenser.doseProblem(for: bottle.id)
         HStack(spacing: 12) {
-            StepButton(symbol: "minus", label: "Less \(pump.name.lowercased())") { step(-Dose.step) }
+            StepButton(symbol: "minus", label: "Less \(bottle.name)") { step(-Dose.step, bottle) }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                TextField("Dose", value: mlBinding, format: .number.precision(.fractionLength(1)))
+                TextField("Dose", value: ml(bottle), format: .number.precision(.fractionLength(1)))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(.system(size: 36, weight: .bold).monospacedDigit())
                     .focused(editing, equals: .dose(pump))
                     .fixedSize()
-                    .accessibilityLabel("\(pump.name) dose in millilitres")
+                    .accessibilityLabel("\(bottle.name) dose in millilitres")
                 Text("ml").font(.headline)
             }
             .frame(maxWidth: .infinity)
-            StepButton(symbol: "plus", label: "More \(pump.name.lowercased())") { step(Dose.step) }
+            StepButton(symbol: "plus", label: "More \(bottle.name)") { step(Dose.step, bottle) }
         }
         if drink.waterMl != drink.recipeWaterMl {
-            Text("\(mlText(drink.scaledMl(of: pump))) for your \(literText(drink.waterMl))")
+            Text("\(mlText(drink.scaledMl(of: bottle.id))) for your \(literText(drink.waterMl))")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
         }
         if problem == .notCalibrated {
             Button("Calibrate before first use") { open(.calibrate(pump)) }.buttonStyle(BigButtonStyle(kind: .soft))
         } else {
-            if let note = note(problem) {
+            if let note = note(problem, bottle) {
                 Text(note).font(.subheadline).foregroundStyle(Color.quietInk)
             }
             HStack {
-                Button("Dispense only this") { dispenser.dispenseOnly(pump) }
+                Button("Dispense only this") { dispenser.dispenseOnly(bottle.id) }
                     .disabled(!dispenser.canStart || editing.wrappedValue != nil || problem != nil)
                 Spacer()
                 Button("Prime tube") { open(.prime(pump)) }
@@ -340,26 +367,41 @@ struct PumpCard: View {
         }
     }
 
-    private var isOn: Binding<Bool> {
-        Binding(get: { dispenser.drink.uses(pump) }, set: { dispenser.drink.setUses(pump, $0) })
+    private func isOn(_ bottle: Bottle) -> Binding<Bool> {
+        Binding(get: { dispenser.drink.uses(bottle.id) }, set: { dispenser.drink.setUses(bottle.id, $0) })
     }
 
-    private var mlBinding: Binding<Double> {
-        Binding(get: { dispenser.drink.ml(of: pump) }, set: { dispenser.drink.setMl($0, of: pump) })
+    private func ml(_ bottle: Bottle) -> Binding<Double> {
+        Binding(get: { dispenser.drink.ml(of: bottle.id) }, set: { dispenser.drink.setMl($0, of: bottle.id) })
     }
 
-    private func note(_ problem: Dispenser.DoseProblem?) -> String? {
+    private func note(_ problem: Dispenser.DoseProblem?, _ bottle: Bottle) -> String? {
         switch problem {
         case .tooLarge(let most):
             "Too much for one go. With this dose, Dosis can treat at most \(literText(most)) at a time."
         case .tooSmall(let least):
             "Too little to measure. With this dose, Dosis needs at least \(literText(least)) of water."
-        case .notCalibrated: nil
-        case nil: dispenser.drink.scaledMl(of: pump) < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
+        case .notCalibrated, .notLoaded: nil
+        case nil: dispenser.drink.scaledMl(of: bottle.id) < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
         }
     }
 
-    private func step(_ ml: Double) {
-        dispenser.drink.setMl(dispenser.drink.ml(of: pump) + ml, of: pump)
+    private func step(_ ml: Double, _ bottle: Bottle) {
+        dispenser.drink.setMl(dispenser.drink.ml(of: bottle.id) + ml, of: bottle.id)
+    }
+}
+
+/// A bottle the drink needs that no pump holds. The drink can't be dispensed until this is settled.
+struct MissingBottleCard: View {
+    let bottle: Bottle
+    @Environment(Dispenser.self) private var dispenser
+
+    var body: some View {
+        StepCard(title: "\(bottle.name) is not in a pump") {
+            Text("\(dispenser.drink.name) needs \(mlText(dispenser.drink.scaledMl(of: bottle.id))) of it. Put the bottle in a pump, or leave it out of this drink.")
+                .font(.subheadline).foregroundStyle(Color.quietInk)
+            Button("Leave it out") { dispenser.drink.setUses(bottle.id, false) }
+                .buttonStyle(BigButtonStyle(kind: .soft))
+        }
     }
 }

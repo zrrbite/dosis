@@ -1,26 +1,11 @@
 import Foundation
 
-/// The raw value is the controller's pump number.
+/// One of the three pumps. The raw value is the controller's pump number.
 enum Pump: Int, CaseIterable, Identifiable, Codable {
-    case magnesium, calcium, bicarbonate
+    case one, two, three
 
     var id: Int { rawValue }
-
-    var name: String {
-        switch self {
-        case .magnesium: "Magnesium"
-        case .calcium: "Calcium"
-        case .bicarbonate: "Bicarbonate"
-        }
-    }
-
-    var salt: String {
-        switch self {
-        case .magnesium: "MgSO₄·7H₂O"
-        case .calcium: "CaCl₂"
-        case .bicarbonate: "NaHCO₃"
-        }
-    }
+    var name: String { "Pump \(rawValue + 1)" }
 }
 
 struct PumpRun: Equatable {
@@ -80,6 +65,8 @@ struct Calibration: Codable, Equatable {
 enum Dose {
     static let range = 0.5...20.0
     static let step = 0.1
+    /// For a bottle that has not been given a dose yet.
+    static let standard = 5.0
     /// Smaller doses are more affected by the pump starting and stopping.
     static let lessAccurateBelow = 2.0
 

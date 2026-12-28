@@ -7,14 +7,28 @@ struct FillTubeStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Put both ends of the tube in the \(pump.name.lowercased()) bottle. Run the pump until there are no air bubbles left, then press Stop.")
-            if isFilling {
-                StopButton()
-            } else {
-                Button("Run the pump") { dispenser.fillTube(pump) }
-                    .buttonStyle(BigButtonStyle(kind: .soft))
-                    .disabled(!dispenser.canStart)
-            }
+            Text("Put both ends of the tube in the \(bottle). Run the pump until there are no air bubbles left, then press Stop.")
+            PumpUntilStopped(pump: pump)
+        }
+    }
+
+    private var bottle: String {
+        dispenser.bottle(in: pump).map { "\($0.name) bottle" } ?? "bottle at \(pump.name.lowercased())"
+    }
+}
+
+/// Runs the pump until Stop is pressed, for at most 30 seconds.
+struct PumpUntilStopped: View {
+    let pump: Pump
+    @Environment(Dispenser.self) private var dispenser
+
+    var body: some View {
+        if isFilling {
+            StopButton()
+        } else {
+            Button("Run the pump") { dispenser.fillTube(pump) }
+                .buttonStyle(BigButtonStyle(kind: .soft))
+                .disabled(!dispenser.canStart)
         }
     }
 
@@ -57,7 +71,7 @@ struct PrimeTubePage: View {
         }
         .background(Color.ground)
         .foregroundStyle(Color.ink)
-        .navigationTitle("Prime \(pump.name.lowercased()) tube")
+        .navigationTitle("Prime \(dispenser.name(of: pump)) tube")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(dispenser.isRunning)
         .toolbar {
@@ -105,8 +119,8 @@ struct PrimingGuideView: View {
                         ForEach(Pump.allCases) { pump in
                             NavigationLink { PrimeTubePage(pump: pump) } label: {
                                 HStack(spacing: 10) {
-                                    RoundedRectangle(cornerRadius: 4).fill(pump.color).frame(width: 12, height: 24)
-                                    Text(pump.name).font(.headline)
+                                    RoundedRectangle(cornerRadius: 4).fill(dispenser.color(of: pump)).frame(width: 12, height: 24)
+                                    Text(dispenser.name(of: pump)).font(.headline)
                                     Spacer()
                                     Image(systemName: "chevron.right").foregroundStyle(Color.quietInk)
                                 }

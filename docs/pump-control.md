@@ -2,8 +2,8 @@
 
 The app holds a list of drinks, such as Coffee and Beer. Each drink says which minerals go in, how many ml of each, and how much water that is for. You enter how much water you have, and the doses scale. You can dispense in two ways:
 
-- **From the phone:** Dispense runs the drink's pumps one after another: magnesium, calcium, then bicarbonate. "Dispense only this" runs one of them.
-- **From the board:** each mineral has a button that gives its dose from the drink last chosen on the phone. The phone doesn't have to be there.
+- **From the phone:** Dispense runs the drink's pumps one after another, from pump 1 to pump 3. "Dispense only this" runs one of them.
+- **From the board:** each pump has a button that gives its dose from the drink last chosen on the phone. The phone doesn't have to be there.
 
 ```
 iPhone app  --Bluetooth LE-->  ESP32  --3.3 V signals-->  MOSFETs  --12 V-->  one pump at a time
@@ -15,10 +15,25 @@ iPhone app  --Bluetooth LE-->  ESP32  --3.3 V signals-->  MOSFETs  --12 V-->  on
 
 ## Who does what
 
-- **The app** knows about drinks, ml and calibration. It turns a dose into a run time: `ms = ml / (ml per second) × 1000`.
+- **The app** knows about bottles, drinks, ml and calibration. It turns a dose into a run time: `ms = ml / (ml per second) × 1000`.
 - **The controller** knows only run times. It keeps the time itself, so a slow Bluetooth connection does not change the dose. It also stores the run time for each button, and remembers it without power.
 
-Drinks and calibration are stored on the phone. Deleting the app loses them, but the buttons keep working until a pump has been calibrated again.
+Bottles, drinks and calibration are stored on the phone. Deleting the app loses them, but the buttons keep working until a pump has been calibrated again.
+
+## Bottles
+
+There are three pumps, but any number of bottles. The app starts with magnesium in pump 1, calcium in pump 2 and bicarbonate in pump 3. To change one, tap the pump's number in the app. A bottle has a name, a mineral (from the list, or your own) and optionally a strength.
+
+The app guides you through a change:
+
+1. **Rinse** the tube with clean water, because leftovers can react. Calcium forms solids with sulfate and with bicarbonate.
+2. **Swap** the bottle and confirm that it is in place.
+3. **Prime** the tube with the new solution.
+
+- **Drinks ask for bottles, not pumps.** If a drink needs a bottle that is not in a pump, it can't be dispensed until you load the bottle or leave it out of the drink. The new bottle is never given in its place. A drink works again when its bottle is back, in any pump.
+- **Buttons** change with the bottle. The new bottle's button does nothing until a drink uses it. If the phone is not connected during the swap, the buttons still have the old doses until it connects, and the app warns you not to press them.
+- **Calibration** belongs to the pump and its tube, so it is kept. Calibrate again if you change the tube too.
+- Changing a bottle's strength does not change the ml in your drinks.
 
 ## Water amount
 
@@ -34,9 +49,9 @@ One run gives 0.5–20 ml and lasts at most 60 seconds. If the scaled dose falls
 
 ## The dispense buttons
 
-- A press gives the full dose for that mineral, for the water amount last entered in the app. The board can't know that you have a different amount this time.
+- A press gives the full dose of the bottle in that pump, for the water amount last entered in the app. The board can't know that you have a different amount this time.
 - Pressing the running pump's button again stops it. The next press gives a full dose, not the rest.
-- The button of a mineral that is off in the drink, not calibrated, or given a dose out of range does nothing.
+- The button of a pump whose bottle is off in the drink, not calibrated, or given a dose out of range does nothing.
 - During a run, the other pumps' buttons do nothing.
 - For one second after a run, a press does nothing. A press meant to stop the pump can land just too late, and would otherwise give a second dose.
 - Changing the drink, a dose or the water amount in the app updates the buttons. If the phone is not connected, they update when it next connects.
@@ -57,7 +72,7 @@ Anyone in Bluetooth range can connect while your phone is not connected. The lim
 
 ## Pins
 
-| | Magnesium | Calcium | Bicarbonate |
+| | Pump 1 | Pump 2 | Pump 3 |
 |---|---|---|---|
 | Pump, on when high | GPIO 25 | GPIO 26 | GPIO 27 |
 | Dispense button, to GND when pressed | GPIO 21 | GPIO 19 | GPIO 18 |
@@ -83,7 +98,7 @@ A primed tube is full of solution, with no air in it. Air takes the place of sol
 To prime a tube:
 
 1. Put both ends of the tube in the bottle, so nothing is wasted.
-2. Press "Prime tube" for that mineral in the app and run the pump until no bubbles are left. It stops by itself after 30 seconds, and you can run it again.
+2. Press "Prime tube" for that bottle in the app and run the pump until no bubbles are left. It stops by itself after 30 seconds, and you can run it again.
 3. Wipe the tip and put it back over the glass.
 
 ## Calibration

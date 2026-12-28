@@ -30,7 +30,7 @@ struct DosingView: View {
                 : "Dosis turns the pump off by itself when it loses the phone. Reconnecting to see how much went in.")
         } else {
             let left = max(1, (run.times.total - elapsed.total + 999) / 1000)
-            header("Adding \(current?.name.lowercased() ?? "minerals")",
+            header("Adding \(current.map(dispenser.name) ?? "minerals")",
                    (run.purpose == .button ? "Started with the button. " : "") + "About \(left) seconds left")
         }
         Spacer()
@@ -75,7 +75,7 @@ struct DosingView: View {
                 let part = Double(elapsed[pump]) / Double(run.times[pump])
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(pump.name).font(.headline)
+                        Text(dispenser.name(of: pump)).font(.headline)
                         Spacer()
                         Text((target(run, pump) * part).formatted(.number.precision(.fractionLength(2))) + " ml").font(.title.bold().monospacedDigit())
                         Text("of \(mlText(target(run, pump)))").font(.subheadline).foregroundStyle(Color.quietInk)
@@ -83,7 +83,7 @@ struct DosingView: View {
                     GeometryReader { box in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.track)
-                            Capsule().fill(pump.color).frame(width: box.size.width * min(1, part))
+                            Capsule().fill(dispenser.color(of: pump)).frame(width: box.size.width * min(1, part))
                         }
                     }
                     .frame(height: 14)
