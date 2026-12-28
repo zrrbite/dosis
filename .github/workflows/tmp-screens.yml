@@ -1,5 +1,5 @@
 name: Temporary screenshots
-on: { push: { branches: [claude/project-thread-gkidtg] } }
+on: { push: { branches: [claude/project-thread-cgdnpi] } }
 permissions: { contents: write }
 jobs:
   screens:
@@ -9,36 +9,34 @@ jobs:
       - run: |
           python3 - <<'P'
           p='ios/Dosis/Views/DrinkView.swift'; s=open(p).read()
-          b='ios/Dosis/Views/BottleView.swift'; t=open(b).read()
-          t=t.replace('        .tint(Color.ink)\n        .interactive','''        .onAppear {
-              let e = ProcessInfo.processInfo.environment["SHOT"]
-              if e == "swap" || e == "done" { path = [.swap(dispenser.bottles[3].id)] }
-              if e == "form" { path = [.edit(dispenser.bottles[3].id)] }
-              if e == "done" { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { dispenser.load(dispenser.bottles[3].id, into: pump) } }
-          }
-          .tint(Color.ink)
-          .interactive''',1); open(b,'w').write(t)
           s=s.replace('.sheet(item: $sheet)','''.onAppear {
-              let e = ProcessInfo.processInfo.environment["SHOT"]
+              let e = ProcessInfo.processInfo.environment["SHOT"] ?? ""
               for p in Pump.allCases { dispenser.setCalibration(Calibration(mlPerSecond: 0.8), for: p) }
+              dispenser.select(dispenser.drinks[1].id)
+              for (b, g) in zip(Bottle.originals, [250.0, 250, 80]) { var b = b; b.gramsPerLitre = g; b.strength = .gramsPerLitre(g); if b.salt == .magnesiumSulfate { b.strength = .timesCaCO3(100, ppm: 100); if e == "bottle" { b.gramsPerLitre = 24.6 } }; dispenser.save(b) }
+              let stock = dispenser.bottles.map { WaterPlan.Stock(id: $0.id, salt: $0.salt!, gramsPerLiter: $0.gramsPerLitre!) }
+              let plan = WaterPlan(source: [.calcium: 40, .magnesium: 5, .sulfate: 20, .sodium: 15, .chloride: 25, .bicarbonate: 60], target: e == "planlow" ? WaterPlan.profiles[3].target : [.calcium: 110, .magnesium: 10, .sulfate: 100, .sodium: 35, .chloride: 90, .bicarbonate: 100], usesGypsum: e != "planlow", ownGypsumGrams: e == "plangyp" ? 3 : nil)
+              _ = dispenser.drink.use(plan, bottles: stock, waterMl: 40_000)
               DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                  let salt = Bottle(name: "Potassium bicarbonate", salt: .potassiumBicarbonate, gramsPerLitre: 100)
-                  if e != "main" { dispenser.save(salt) }
-                  if e == "missing" { dispenser.load(nil, into: .two); dispenser.load(salt.id, into: .one); dispenser.load(nil, into: .one); dispenser.load(salt.id, into: .one) }
-                  if e == "list" || e == "swap" || e == "done" || e == "form" { sheet = .bottle(.two) }
+                  if e.hasPrefix("plan") { sheet = .waterPlan }
+                  if e == "bottle" { sheet = .bottle(.one) }
+                  if e == "run" { dispenser.dispense([.one: 4, .two: 30, .three: 10]) }
               }
           }
           .sheet(item: $sheet)''',1); open(p,'w').write(s)
+          p='ios/Dosis/Views/WaterPlanView.swift'; s=open(p).read()
+          s=s.replace('                    water\n                    levels\n','                    if !ProcessInfo.processInfo.environment["SHOT"]!.contains("low") && ProcessInfo.processInfo.environment["SHOT"] != "plangyp" { water; levels }\n',1); open(p,'w').write(s)
+          p='ios/Dosis/Views/BottleView.swift'; s=open(p).read()
+          s=s.replace('path: [Page] = []','path: [Page] = [.edit(Bottle.magnesium.id)]',1); open(p,'w').write(s)
           P
           xcodebuild -project ios/Dosis.xcodeproj -scheme Dosis -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "warning:|error:|BUILD"
           ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID
-          xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
           mkdir out
-          for s in missing swap done form; do
+          for s in main plan plangyp planlow bottle run; do
             xcrun simctl uninstall $ID com.zrrbite.dosis; xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
             SIMCTL_CHILD_SHOT=$s xcrun simctl launch $ID com.zrrbite.dosis
-            sleep $([ $s = stopped ] && echo 15 || echo 11)
+            sleep 8
             xcrun simctl io $ID screenshot out/$s.png
           done
       - run: |
