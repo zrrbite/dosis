@@ -1,7 +1,10 @@
 import Foundation
 
 enum Salt: String, Codable, CaseIterable, Identifiable {
-    case magnesiumSulfate, calciumChloride, calciumChlorideAnhydrous, sodiumBicarbonate, calciumSulfate, sodiumChloride, magnesiumChloride, potassiumBicarbonate
+    case magnesiumSulfate, calciumChloride, sodiumBicarbonate, calciumSulfate, sodiumChloride, magnesiumChloride, potassiumBicarbonate
+
+    /// Those that dissolve well enough for a bottle of concentrate. Gypsum stops at about 2 g per litre.
+    static let concentrates = allCases.filter { $0 != .calciumSulfate }
 
     var id: Self { self }
 
@@ -9,7 +12,6 @@ enum Salt: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .magnesiumSulfate: "Magnesium sulfate"
         case .calciumChloride: "Calcium chloride"
-        case .calciumChlorideAnhydrous: "Calcium chloride, water-free"
         case .sodiumBicarbonate: "Sodium bicarbonate"
         case .calciumSulfate: "Calcium sulfate"
         case .sodiumChloride: "Sodium chloride"
@@ -22,7 +24,6 @@ enum Salt: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .magnesiumSulfate: "MgSO₄·7H₂O"
         case .calciumChloride: "CaCl₂·2H₂O"
-        case .calciumChlorideAnhydrous: "CaCl₂"
         case .sodiumBicarbonate: "NaHCO₃"
         case .calciumSulfate: "CaSO₄·2H₂O"
         case .sodiumChloride: "NaCl"
@@ -35,7 +36,7 @@ enum Salt: String, Codable, CaseIterable, Identifiable {
     var bottleName: String {
         switch self {
         case .magnesiumSulfate: "Magnesium"
-        case .calciumChloride, .calciumChlorideAnhydrous: "Calcium"
+        case .calciumChloride: "Calcium"
         case .sodiumBicarbonate: "Bicarbonate"
         case .calciumSulfate: "Gypsum"
         case .sodiumChloride: "Salt"

@@ -95,16 +95,12 @@ private struct BottleForm: View {
         Form {
             Section {
                 Picker("Mineral", selection: salt) {
-                    ForEach(Salt.allCases) { Text("\($0.name), \($0.formula)").tag(Salt?.some($0)) }
+                    ForEach(Salt.concentrates) { Text("\($0.name), \($0.formula)").tag(Salt?.some($0)) }
                     Text("Something else").tag(Salt?.none)
                 }
                 .pickerStyle(.navigationLink)
                 LabeledContent("Name") {
                     TextField("Name", text: $bottle.name).multilineTextAlignment(.trailing).focused($typing)
-                }
-            } footer: {
-                if bottle.salt == .calciumSulfate {
-                    Text("Gypsum barely dissolves, about 2 g per litre, so it does not work as a concentrate.")
                 }
             }
             .listRowBackground(Color.card)

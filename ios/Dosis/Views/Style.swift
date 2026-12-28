@@ -22,7 +22,7 @@ extension Bottle {
     var color: Color {
         switch salt {
         case .magnesiumSulfate: Color(hex: 0x7C8CF0)
-        case .calciumChloride, .calciumChlorideAnhydrous: Color(hex: 0xE8772E)
+        case .calciumChloride: Color(hex: 0xE8772E)
         case .sodiumBicarbonate: Color(hex: 0x67B9BD)
         case .calciumSulfate: Color(hex: 0xE3B341)
         case .sodiumChloride: Color(hex: 0xE07A9B)
