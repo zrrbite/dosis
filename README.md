@@ -12,7 +12,8 @@ The first iPhone app runs one pump at a time, with a dose you set in ml, and cal
 
 - [`firmware/dosis_controller`](firmware/dosis_controller): program for the ESP32
 - [`ios`](ios): SwiftUI app, opened with Xcode
-- [`hardware/wiring`](hardware/wiring/pump-wiring-esp32.png): wiring for the ESP32 and MOSFET board
+- [`hardware/controller-board`](hardware/controller-board/README.md): circuit board that holds the ESP32 and drives the pumps, with an order list
+- [`hardware/wiring`](hardware/wiring/pump-wiring-esp32.png): wiring for the ESP32 and a ready-made MOSFET board instead
 
 ## App prototype
 
@@ -44,13 +45,15 @@ The concentrates stay apart until they reach the water, because calcium can form
 These choices are proposals and may change:
 
 - **Pumps:** three small 12 V DC peristaltic pumps, one per mineral, dosed by run time. Stepper pumps are the fallback if these are not accurate enough
-- **Drivers:** a MOSFET board that switches each pump
+- **Drivers:** a MOSFET for each pump, on our own [controller board](hardware/controller-board/README.md)
 - **Controller:** ESP32 with Bluetooth LE
 - **App:** native iPhone app in SwiftUI
 
 ## Bill of materials
 
 Doses are about 5 ml or less and can run slowly, so cheap 12 V DC pumps come first. The priced parts cost about **400 kr with pumps you already have**, or about **680 kr with three new ones**.
+
+This list uses a ready-made MOSFET board. Our own [controller board](hardware/controller-board/README.md#order-list) costs about 150 kr more and has its own order list.
 
 Prices were checked on 26 December 2026, for delivery in Denmark. They include VAT, except that eBits does not say whether its prices do, and VAT has been added to Danbit's. Euro prices are converted at 7.46 kr, and the Swedish price at roughly 0.68 kr.
 
