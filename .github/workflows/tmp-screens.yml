@@ -1,0 +1,48 @@
+name: Temporary screenshots
+on: { push: { branches: [claude/project-thread-cgdnpi] } }
+permissions: { contents: write }
+jobs:
+  screens:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'P'
+          p='ios/Dosis/Views/DrinkView.swift'; s=open(p).read()
+          s=s.replace('.sheet(item: $sheet)','''.onAppear {
+              let e = ProcessInfo.processInfo.environment["SHOT"] ?? ""
+              for p in Pump.allCases { dispenser.setCalibration(Calibration(mlPerSecond: 0.8), for: p) }
+              dispenser.select(dispenser.drinks[1].id)
+              for (b, g) in zip(Bottle.originals, [250.0, 250, 80]) { var b = b; b.gramsPerLitre = g; b.strength = .gramsPerLitre(g); if b.salt == .magnesiumSulfate { b.strength = .timesCaCO3(100, ppm: 100); if e == "bottle" { b.gramsPerLitre = 24.6 } }; dispenser.save(b) }
+              let stock = dispenser.bottles.map { WaterPlan.Stock(id: $0.id, salt: $0.salt!, gramsPerLiter: $0.gramsPerLitre!) }
+              let plan = WaterPlan(source: [.calcium: 40, .magnesium: 5, .sulfate: 20, .sodium: 15, .chloride: 25, .bicarbonate: 60], target: e == "planlow" ? WaterPlan.profiles[3].target : [.calcium: 110, .magnesium: 10, .sulfate: 100, .sodium: 35, .chloride: 90, .bicarbonate: 100], usesGypsum: e != "planlow", ownGypsumGrams: e == "plangyp" ? 3 : nil)
+              _ = dispenser.drink.use(plan, bottles: stock, waterMl: 40_000)
+              DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                  if e.hasPrefix("plan") { sheet = .waterPlan }
+                  if e == "bottle" { sheet = .bottle(.one) }
+                  if e == "run" { dispenser.dispense([.one: 4, .two: 30, .three: 10]) }
+              }
+          }
+          .sheet(item: $sheet)''',1); open(p,'w').write(s)
+          p='ios/Dosis/Views/WaterPlanView.swift'; s=open(p).read()
+          s=s.replace('                    water\n                    levels\n','                    if !ProcessInfo.processInfo.environment["SHOT"]!.contains("low") && ProcessInfo.processInfo.environment["SHOT"] != "plangyp" { water; levels }\n',1); open(p,'w').write(s)
+          p='ios/Dosis/Views/BottleView.swift'; s=open(p).read()
+          s=s.replace('path: [Page] = []','path: [Page] = [.edit(Bottle.magnesium.id)]',1); open(p,'w').write(s)
+          P
+          xcodebuild -project ios/Dosis.xcodeproj -scheme Dosis -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > log 2>&1 || { grep error: log; exit 1; }
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID
+          mkdir out
+          for s in main plan plangyp planlow bottle run; do
+            xcrun simctl uninstall $ID com.zrrbite.dosis; xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
+            SIMCTL_CHILD_SHOT=$s xcrun simctl launch $ID com.zrrbite.dosis
+            sleep 8
+            xcrun simctl io $ID screenshot out/$s.png
+          done
+      - run: |
+          git checkout -q ios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv out tmp-screens && git add tmp-screens
+          git commit -qm "Temporary screenshots [skip ci]"
+          git pull -q --rebase && git push -q
