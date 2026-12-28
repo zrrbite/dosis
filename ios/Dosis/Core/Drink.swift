@@ -16,6 +16,10 @@ struct Drink: Codable, Equatable, Identifiable {
     private(set) var waterMl = 1000.0
     /// A bottle that is off keeps its dose for later.
     private(set) var portions: [Portion]
+    /// The levels in ppm that the doses were worked out from, if they were.
+    private(set) var waterPlan: WaterPlan?
+    /// Gypsum to weigh in by hand, for `recipeWaterMl` of water. No pump can give it.
+    private(set) var gypsumGrams: Double?
 
     init(name: String, bottles: [Bottle.ID]) {
         self.name = name
@@ -32,6 +36,31 @@ struct Drink: Codable, Equatable, Identifiable {
     mutating func setRecipeWaterMl(_ ml: Double) { recipeWaterMl = Water.clamped(ml) }
     mutating func setWaterMl(_ ml: Double) { waterMl = Water.clamped(ml) }
     mutating func setUses(_ bottle: Bottle.ID, _ isOn: Bool) { portions[index(bottle)].isOn = isOn }
+
+    /// Takes over worked-out doses as they are, because rounding would change the levels.
+    /// A bottle that isn't needed is turned off. False, with nothing changed, if there is no dose.
+    mutating func use(_ plan: WaterPlan, bottles: [WaterPlan.Stock], waterMl: Double) -> Bool {
+        let water = Water.clamped(waterMl)
+        let result = plan.result(waterMl: water, bottles: bottles)
+        guard let most = result.ml.values.max() else { return false }
+        // Recipe doses stay within what can be typed, so a big batch gets a recipe for less water.
+        let amounts = [water] + [10_000, 5000, 2000, 1000, 500, 200, 100].filter { $0 < water }
+        let recipe = amounts.first { most * $0 / water <= Dose.range.upperBound } ?? Water.range.lowerBound
+        self.waterMl = water
+        recipeWaterMl = recipe
+        for index in portions.indices { portions[index].isOn = false }
+        for (bottle, ml) in result.ml {
+            let index = index(bottle)
+            portions[index].ml = ml * recipe / water
+            portions[index].isOn = true
+        }
+        gypsumGrams = result.gypsumGrams > 0 ? result.gypsumGrams * recipe / water : nil
+        waterPlan = plan
+        return true
+    }
+
+    /// The gypsum for the water there is now.
+    var scaledGypsumGrams: Double? { gypsumGrams.map { $0 * waterMl / recipeWaterMl } }
 
     var bottles: [Bottle.ID] { portions.filter(\.isOn).map(\.bottle) }
     var totalMl: Double { bottles.reduce(0) { $0 + scaledMl(of: $1) } }
@@ -59,6 +88,8 @@ extension Drink {
         portions = try values.decode([Portion].self, forKey: .portions)
         recipeWaterMl = try values.decodeIfPresent(Double.self, forKey: .recipeWaterMl) ?? 1000
         waterMl = try values.decodeIfPresent(Double.self, forKey: .waterMl) ?? 1000
+        waterPlan = try values.decodeIfPresent(WaterPlan.self, forKey: .waterPlan)
+        gypsumGrams = try values.decodeIfPresent(Double.self, forKey: .gypsumGrams)
     }
 }
 

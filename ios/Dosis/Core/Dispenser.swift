@@ -22,6 +22,8 @@ protocol PumpLink: AnyObject {
 final class Dispenser {
     enum Outcome: Equatable {
         case completed, stopped, linkLost, noPower
+        /// A run of a split dose ended while the app was away, so the next one was not started.
+        case paused
         /// The controller refused the run or was busy, so nothing was added.
         case notStarted
         /// The controller never confirmed the run, or restarted during it.
@@ -60,6 +62,9 @@ final class Dispenser {
     /// True from losing the connection until the controller's status has been read again.
     @ObservationIgnored private var relinking = false
     @ObservationIgnored private var buttonChange = 0
+    @ObservationIgnored private var stopRequested = false
+    /// When the current run should have ended, with some slack.
+    @ObservationIgnored private var runDeadline = Date.distantPast
 
     init(link: PumpLink, store: UserDefaults = .standard, confirmTimeout: TimeInterval = 2, buttonDelay: TimeInterval = 0.5) {
         self.link = link
@@ -188,10 +193,10 @@ final class Dispenser {
     // MARK: Buttons on the board
 
     /// What the buttons should give: the selected drink's doses for the water last entered.
-    /// A dose that can't be given is left out, so its button does nothing.
+    /// A dose that can't be given in one run is left out, so its button does nothing.
     var wantedButtons: PumpTimes {
         PumpTimes(Dictionary(uniqueKeysWithValues: Pump.allCases.compactMap { pump in
-            guard let bottle = loaded[pump], drink.uses(bottle), doseProblem(for: bottle) == nil else { return nil }
+            guard let bottle = loaded[pump], drink.uses(bottle), doseProblem(for: bottle) == nil, runs(for: bottle) == 1 else { return nil }
             return milliseconds(drink.scaledMl(of: bottle), for: pump).map { (pump, $0) }
         }))
     }
@@ -241,7 +246,7 @@ final class Dispenser {
         /// The bottle is not in any pump.
         case notLoaded
         case notCalibrated
-        /// The dose is outside what one run can give. Holds the water amount that would just work.
+        /// The dose is less than one run can give, or more than `Dose.mostRuns` runs can. Holds the water amount that would just work.
         case tooSmall(leastWaterMl: Double), tooLarge(mostWaterMl: Double)
     }
 
@@ -256,10 +261,16 @@ final class Dispenser {
         if ml < range.lowerBound - 1e-6 {
             return .tooSmall(leastWaterMl: (range.lowerBound * waterPerMl / 10 - 1e-6).rounded(.up) * 10)
         }
-        if ml > range.upperBound + 1e-6 {
-            return .tooLarge(mostWaterMl: (range.upperBound * waterPerMl / 10 + 1e-6).rounded(.down) * 10)
+        let most = range.upperBound * Double(Dose.mostRuns)
+        if ml > most + 1e-6 {
+            return .tooLarge(mostWaterMl: (most * waterPerMl / 10 + 1e-6).rounded(.down) * 10)
         }
         return nil
+    }
+
+    /// How many runs a bottle's dose of the drink takes.
+    func runs(for bottle: Bottle.ID) -> Int {
+        pump(holding: bottle).flatMap { calibrations[$0] }?.runs(forMl: drink.scaledMl(of: bottle)) ?? 1
     }
 
     /// True when every bottle of the drink can give its dose.
@@ -282,10 +293,17 @@ final class Dispenser {
     }
 
     /// Runs the pumps one after another, in pump order. Does nothing unless all of them can run.
-    func dispense(_ doses: [Pump: Double]) {
-        let times = doses.compactMap { pump, ml in milliseconds(ml, for: pump).map { (pump, $0) } }
+    /// A dose too big for one run is split into equal parts, and the next part follows by itself.
+    func dispense(_ doses: [Pump: Double], given: [Pump: Double] = [:]) {
+        var now: [Pump: Double] = [:], later: [Pump: Double] = [:]
+        for (pump, ml) in doses {
+            let runs = calibrations[pump]?.runs(forMl: ml) ?? 1
+            now[pump] = ml / Double(runs)
+            if runs > 1 { later[pump] = ml - ml / Double(runs) }
+        }
+        let times = now.compactMap { pump, ml in milliseconds(ml, for: pump).map { (pump, $0) } }
         guard !times.isEmpty, times.count == doses.count else { return }
-        start(PumpTimes(Dictionary(uniqueKeysWithValues: times)), .dose(ml: doses))
+        start(PumpTimes(Dictionary(uniqueKeysWithValues: times)), .dose(ml: now, given: given, later: later))
     }
 
     func fillTube(_ pump: Pump) {
@@ -297,6 +315,7 @@ final class Dispenser {
     }
 
     func stop() {
+        stopRequested = true
         link.send(PumpProtocol.stop)
     }
 
@@ -316,6 +335,8 @@ final class Dispenser {
         let run = PumpRun(id: nextID, times: times, purpose: purpose)
         nextID = nextID == .max ? 1 : nextID + 1
         relinking = false
+        stopRequested = false
+        runDeadline = Date().addingTimeInterval(Double(times.total) / 1000 + 5)
         activity = .running(run, elapsed: PumpTimes(), confirmed: false)
         link.send(PumpProtocol.run(id: run.id, times))
         DispatchQueue.main.asyncAfter(deadline: .now() + confirmTimeout) { [weak self] in
@@ -382,6 +403,23 @@ final class Dispenser {
         }
         // Whoever pressed the button is standing at the board, so there is nothing to confirm here.
         activity = run.purpose == .button ? .idle : .finished(run, elapsed: status.elapsed, outcome)
+        if outcome == .completed, case .dose(let ml, let given, let later) = run.purpose, !later.isEmpty {
+            startNextPart(later, given: given.merging(ml, uniquingKeysWith: +), after: run, status.elapsed)
+        }
+    }
+
+    /// Carries on with a split dose, unless Stop was pressed just as the last part ended, or the app
+    /// was away since then and nobody may be watching the pumps.
+    private func startNextPart(_ later: [Pump: Double], given: [Pump: Double], after run: PumpRun, _ elapsed: PumpTimes) {
+        if stopRequested {
+            activity = .finished(run, elapsed: elapsed, .stopped)
+        } else if !pumpsHavePower {
+            activity = .finished(run, elapsed: elapsed, .noPower)
+        } else if Date() > runDeadline {
+            activity = .finished(run, elapsed: elapsed, .paused)
+        } else {
+            dispense(later, given: given)
+        }
     }
 
     private static let shelfKey = "bottles"
