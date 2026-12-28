@@ -57,6 +57,9 @@ struct CalibrationView: View {
                                 .font(.subheadline).foregroundStyle(Color.quietInk)
                         }
                     }
+                    if let help = dispenser.connectionHelp {
+                        Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
+                    }
                     if let problem {
                         Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Color.warning)
                     }
@@ -87,7 +90,7 @@ struct CalibrationView: View {
         }
         .tint(Color.ink)
         .interactiveDismissDisabled(dispenser.isRunning)
-        .onChange(of: dispenser.activity) { _, activity in finished(activity) }
+        .onChange(of: dispenser.activity) { _, activity in activityChanged(activity) }
     }
 
     private var result: Calibration? {
@@ -112,21 +115,28 @@ struct CalibrationView: View {
         run()
     }
 
-    private func finished(_ activity: Dispenser.Activity) {
+    private func activityChanged(_ activity: Dispenser.Activity) {
+        if case .running(let run, _, _) = activity, run.purpose == .button, runs > 0 {
+            startOver("A dispense button was pressed. Empty the cup, zero the scale and start again.")
+        }
         guard case .finished(let run, _, let outcome) = activity else { return }
         if run.purpose == .calibration {
             if outcome == .completed {
                 runs += 1
             } else {
                 // A part run is already in the cup, so the total weight would be wrong.
-                runs = 0
-                grams = nil
-                problem = "That run did not finish. Empty the cup, zero the scale and start again."
+                startOver("That run did not finish. Empty the cup, zero the scale and start again.")
             }
         } else if outcome != .completed && outcome != .stopped {
             problem = "The pump did not finish. Check the connection and try again."
         }
         dispenser.dismiss()
+    }
+
+    private func startOver(_ reason: String) {
+        runs = 0
+        grams = nil
+        problem = reason
     }
 
     private func step(_ title: String, _ detail: String, @ViewBuilder content: () -> some View) -> some View {

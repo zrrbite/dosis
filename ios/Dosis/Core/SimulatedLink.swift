@@ -5,14 +5,13 @@ import Foundation
 final class SimulatedLink: PumpLink {
     var onState: ((LinkState) -> Void)?
     var onStatus: ((Data) -> Void)?
+    var onButtons: ((Data) -> Void)?
 
     private(set) var sent: [Data] = []
-    private var state = PumpStatus.State.idle
-    private var pump: UInt8 = 0xFF
-    private var runID: UInt16 = 0
-    private var duration = 0
-    private var elapsed = 0
-    private var startedAt = Date()
+    private(set) var buttons = PumpTimes()
+    private var status = PumpStatus()
+    private var lastAppID: UInt16 = 0
+    private var pumpStartedAt = Date()
     private var timer: Timer?
 
     func start() { connect() }
@@ -20,57 +19,101 @@ final class SimulatedLink: PumpLink {
     func connect() { onState?(.connected) }
 
     func disconnect() {
-        end(.linkLost)
+        if status.runID != PumpProtocol.buttonRunID { end(.linkLost) }
         onState?(.searching)
     }
 
     func restart() {
         timer?.invalidate()
-        (state, pump, runID, elapsed) = (.idle, 0xFF, 0, 0)
+        status = PumpStatus()
+    }
+
+    func pressButton(_ pump: Pump) {
+        if status.state == .running {
+            if status.pump == pump { end(.stopped) }
+        } else if buttons[pump] > 0 && status.powered {
+            begin(PumpProtocol.buttonRunID, PumpTimes([pump: buttons[pump]]))
+        }
+    }
+
+    func setPowered(_ powered: Bool) {
+        status.powered = powered
+        if !powered { end(.noPower) }
+        publish()
     }
 
     func send(_ message: Data) {
         sent.append(message)
         let bytes = [UInt8](message)
-        if bytes == [0] { end(.stopped); return }
-        guard bytes.count == 8, bytes[0] == 1, state != .running else { return }
-        let id = UInt16(bytes[2]) | UInt16(bytes[3]) << 8
-        if state != .idle && id == runID { return }
-        (pump, runID, elapsed) = (bytes[1], id, 0)
-        duration = Int(bytes[4]) | Int(bytes[5]) << 8 | Int(bytes[6]) << 16 | Int(bytes[7]) << 24
-        guard pump < 3, PumpProtocol.runMilliseconds.contains(duration) else {
-            state = .rejected
-            publish()
-            return
+        if bytes == [0] {
+            end(.stopped)
+        } else if bytes.count == 9, bytes[0] == 1, let times = PumpTimes(Data(bytes[3...])) {
+            let id = UInt16(bytes[1]) | UInt16(bytes[2]) << 8
+            guard status.state != .running, id != PumpProtocol.buttonRunID, id != lastAppID else { return }
+            lastAppID = id
+            begin(id, times)
+        } else if bytes.count == 7, bytes[0] == 2, let times = PumpTimes(Data(bytes[1...])), isValid(times) {
+            buttons = times
+            onButtons?(times.data)
         }
-        state = .running
-        startedAt = Date()
-        publish()
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
-    func readStatus() { publish() }
+    func read() {
+        publish()
+        onButtons?(buttons.data)
+    }
+
+    private func isValid(_ times: PumpTimes) -> Bool {
+        Pump.allCases.allSatisfy { times[$0] == 0 || PumpProtocol.runMilliseconds.contains(times[$0]) }
+    }
+
+    private func begin(_ id: UInt16, _ times: PumpTimes) {
+        status = PumpStatus(runID: id, powered: status.powered, times: times)
+        if !isValid(times) || times.total == 0 {
+            status.state = .rejected
+        } else if !status.powered {
+            status.state = .noPower
+        } else {
+            status.state = .running
+            status.pump = nextPump(after: nil)
+            pumpStartedAt = Date()
+            let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.tick() }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+        publish()
+    }
+
+    private func nextPump(after pump: Pump?) -> Pump? {
+        Pump.allCases.first { $0.rawValue > (pump?.rawValue ?? -1) && status.times[$0] > 0 }
+    }
+
+    private func measure() -> Bool {
+        guard let pump = status.pump else { return false }
+        let ms = Int(Date().timeIntervalSince(pumpStartedAt) * 1000)
+        status.elapsed[pump] = min(ms, status.times[pump])
+        return ms >= status.times[pump]
+    }
 
     private func tick() {
-        elapsed = Int(Date().timeIntervalSince(startedAt) * 1000)
-        if elapsed >= duration { end(.completed) } else { publish() }
+        if measure() {
+            if let next = nextPump(after: status.pump) {
+                status.pump = next
+                pumpStartedAt = Date()
+            } else {
+                timer?.invalidate()
+                status.state = .completed
+            }
+        }
+        publish()
     }
 
     private func end(_ result: PumpStatus.State) {
-        guard state == .running else { return }
+        guard status.state == .running else { return }
         timer?.invalidate()
-        elapsed = min(Int(Date().timeIntervalSince(startedAt) * 1000), duration)
-        state = result
+        status.state = measure() && nextPump(after: status.pump) == nil ? .completed : result
         publish()
     }
 
-    private func publish() {
-        onStatus?(Data([
-            state.rawValue, pump, UInt8(truncatingIfNeeded: runID), UInt8(truncatingIfNeeded: runID >> 8),
-            UInt8(truncatingIfNeeded: elapsed), UInt8(truncatingIfNeeded: elapsed >> 8),
-            UInt8(truncatingIfNeeded: elapsed >> 16), UInt8(truncatingIfNeeded: elapsed >> 24),
-        ]))
-    }
+    private func publish() { onStatus?(status.data) }
 }

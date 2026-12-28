@@ -9,93 +9,185 @@ enum LinkState: Equatable {
 protocol PumpLink: AnyObject {
     var onState: ((LinkState) -> Void)? { get set }
     var onStatus: ((Data) -> Void)? { get set }
+    /// The run times stored on the controller for its buttons.
+    var onButtons: ((Data) -> Void)? { get set }
     func start()
     func send(_ message: Data)
-    func readStatus()
+    /// Asks for the status and the button times.
+    func read()
 }
 
-/// What the app knows about the pumps. Used on the main queue only.
+/// What the app knows about the drinks and the pumps. Used on the main queue only.
 @Observable
 final class Dispenser {
     enum Outcome: Equatable {
-        case completed, stopped, linkLost, rejected
+        case completed, stopped, linkLost, noPower
+        /// The controller refused the run or was busy, so nothing was added.
+        case notStarted
         /// The controller never confirmed the run, or restarted during it.
         case unknown
     }
 
     enum Activity: Equatable {
         case idle
-        case running(PumpRun, elapsedMilliseconds: Int, confirmed: Bool)
-        case finished(PumpRun, elapsedMilliseconds: Int, Outcome)
+        case running(PumpRun, elapsed: PumpTimes, confirmed: Bool)
+        case finished(PumpRun, elapsed: PumpTimes, Outcome)
     }
 
     private(set) var linkState = LinkState.searching
     private(set) var activity = Activity.idle
+    /// False while the stop button has cut the power to the pumps.
+    private(set) var pumpsHavePower = true
     private(set) var calibrations: [Pump: Calibration] = [:]
-    private(set) var doses: [Pump: Double] = [:]
+    private(set) var drinks: [Drink]
+    private(set) var selectedID: UUID
+    /// What the controller's buttons give now. Nil until it has been read.
+    private(set) var storedButtons: PumpTimes?
 
     @ObservationIgnored private let link: PumpLink
     @ObservationIgnored private let store: UserDefaults
     @ObservationIgnored private let confirmTimeout: TimeInterval
+    @ObservationIgnored private let buttonDelay: TimeInterval
     @ObservationIgnored private var nextID = UInt16.random(in: 1...UInt16.max)
     /// True from losing the connection until the controller's status has been read again.
     @ObservationIgnored private var relinking = false
+    @ObservationIgnored private var buttonChange = 0
 
-    init(link: PumpLink, store: UserDefaults = .standard, confirmTimeout: TimeInterval = 2) {
+    init(link: PumpLink, store: UserDefaults = .standard, confirmTimeout: TimeInterval = 2, buttonDelay: TimeInterval = 0.5) {
         self.link = link
         self.store = store
         self.confirmTimeout = confirmTimeout
+        self.buttonDelay = buttonDelay
+        let saved = store.data(forKey: Self.drinksKey).flatMap { try? JSONDecoder().decode([Drink].self, from: $0) }
+        let drinks = saved.flatMap { $0.isEmpty ? nil : $0 } ?? Drink.examples
+        self.drinks = drinks
+        let selected = store.string(forKey: Self.selectedKey).flatMap(UUID.init(uuidString:))
+        selectedID = drinks.first { $0.id == selected }?.id ?? drinks[0].id
         for pump in Pump.allCases {
             let rate = store.double(forKey: Self.rateKey(pump))
             if rate > 0 { calibrations[pump] = Calibration(mlPerSecond: rate) }
-            let dose = store.double(forKey: Self.doseKey(pump))
-            doses[pump] = dose > 0 ? Dose.clamped(dose) : 5
         }
         link.onState = { [weak self] in self?.linkChanged($0) }
         link.onStatus = { [weak self] in self?.received($0) }
+        link.onButtons = { [weak self] in self?.receivedButtons($0) }
         link.start()
     }
 
-    // MARK: Settings
+    // MARK: Drinks
 
-    func dose(for pump: Pump) -> Double { doses[pump] ?? 5 }
+    var drink: Drink {
+        get { drinks.first { $0.id == selectedID } ?? drinks[0] }
+        set {
+            guard let index = drinks.firstIndex(where: { $0.id == newValue.id }) else { return }
+            drinks[index] = newValue
+            drinksChanged()
+        }
+    }
 
-    func setDose(_ ml: Double, for pump: Pump) {
-        let ml = Dose.clamped(ml)
-        doses[pump] = ml
-        store.set(ml, forKey: Self.doseKey(pump))
+    func select(_ id: UUID) {
+        guard drinks.contains(where: { $0.id == id }) else { return }
+        selectedID = id
+        drinksChanged()
+    }
+
+    /// Starts from the doses of the drink on screen.
+    func addDrink(named name: String) {
+        var new = drink
+        new.id = UUID()
+        new.name = name
+        drinks.append(new)
+        select(new.id)
+    }
+
+    func deleteDrink() {
+        guard drinks.count > 1 else { return }
+        drinks.removeAll { $0.id == selectedID }
+        select(drinks[0].id)
     }
 
     func setCalibration(_ calibration: Calibration, for pump: Pump) {
         calibrations[pump] = calibration
         store.set(calibration.mlPerSecond, forKey: Self.rateKey(pump))
+        buttonsChanged()
     }
 
-    // MARK: Running a pump
+    private func drinksChanged() {
+        store.set(try? JSONEncoder().encode(drinks), forKey: Self.drinksKey)
+        store.set(selectedID.uuidString, forKey: Self.selectedKey)
+        buttonsChanged()
+    }
+
+    // MARK: Buttons on the board
+
+    /// What the buttons should give: the doses of the selected drink.
+    var wantedButtons: PumpTimes {
+        PumpTimes(Dictionary(uniqueKeysWithValues: drink.pumps.compactMap { pump in
+            milliseconds(drink.ml(of: pump), for: pump).map { (pump, $0) }
+        }))
+    }
+
+    var buttonsAreUpToDate: Bool { storedButtons == wantedButtons }
+
+    /// Waits for a pause, so stepping a dose up sends one message rather than one per tap.
+    private func buttonsChanged() {
+        buttonChange += 1
+        let change = buttonChange
+        DispatchQueue.main.asyncAfter(deadline: .now() + buttonDelay) { [weak self] in
+            guard let self, change == self.buttonChange else { return }
+            self.sendButtons()
+        }
+    }
+
+    /// Before the first calibration there is nothing useful to send, and after reinstalling the
+    /// app it would wipe the doses already on the controller.
+    private func sendButtons() {
+        guard linkState == .connected, storedButtons != nil, !calibrations.isEmpty, !buttonsAreUpToDate else { return }
+        link.send(PumpProtocol.setButtons(wantedButtons))
+    }
+
+    private func receivedButtons(_ data: Data) {
+        guard let times = PumpTimes(data) else { return }
+        let isFirst = storedButtons == nil
+        storedButtons = times
+        if isFirst { sendButtons() }
+    }
+
+    // MARK: Running the pumps
 
     var isRunning: Bool {
         if case .running = activity { return true }
         return false
     }
 
-    var canStart: Bool { linkState == .connected && !isRunning }
+    var canStart: Bool { linkState == .connected && pumpsHavePower && !isRunning }
 
     /// Nil when the pump is not calibrated or the dose would take too long.
-    func doseMilliseconds(_ ml: Double, for pump: Pump) -> Int? {
+    func milliseconds(_ ml: Double, for pump: Pump) -> Int? {
         calibrations[pump]?.milliseconds(forMl: ml)
     }
 
-    func dispense(_ ml: Double, from pump: Pump) {
-        guard let ms = doseMilliseconds(ml, for: pump) else { return }
-        start(pump, milliseconds: ms, purpose: .dose(ml: ml))
+    /// True when every chosen pump can give its dose.
+    var drinkIsReady: Bool {
+        !drink.pumps.isEmpty && drink.pumps.allSatisfy { milliseconds(drink.ml(of: $0), for: $0) != nil }
+    }
+
+    func dispenseDrink() {
+        dispense(Dictionary(uniqueKeysWithValues: drink.pumps.map { ($0, drink.ml(of: $0)) }))
+    }
+
+    /// Runs the pumps one after another, in pump order. Does nothing unless all of them can run.
+    func dispense(_ doses: [Pump: Double]) {
+        let times = doses.compactMap { pump, ml in milliseconds(ml, for: pump).map { (pump, $0) } }
+        guard !times.isEmpty, times.count == doses.count else { return }
+        start(PumpTimes(Dictionary(uniqueKeysWithValues: times)), .dose(ml: doses))
     }
 
     func fillTube(_ pump: Pump) {
-        start(pump, milliseconds: 30_000, purpose: .fillTube)
+        start(PumpTimes([pump: 30_000]), .fillTube)
     }
 
     func calibrationRun(_ pump: Pump) {
-        start(pump, milliseconds: Int(Calibration.runSeconds * 1000), purpose: .calibration)
+        start(PumpTimes([pump: Int(Calibration.runSeconds * 1000)]), .calibration)
     }
 
     func stop() {
@@ -104,22 +196,22 @@ final class Dispenser {
 
     /// Clears a finished run, or gives up on one whose controller has not come back.
     func dismiss() {
-        if case .running = activity, linkState == .connected { return }
+        if isRunning && linkState == .connected { return }
         activity = .idle
     }
 
     /// Call when the app returns to the front, because it misses updates while suspended.
     func refresh() {
-        if linkState == .connected { link.readStatus() }
+        if linkState == .connected { link.read() }
     }
 
-    private func start(_ pump: Pump, milliseconds: Int, purpose: PumpRun.Purpose) {
+    private func start(_ times: PumpTimes, _ purpose: PumpRun.Purpose) {
         guard canStart else { return }
-        let run = PumpRun(id: nextID, pump: pump, milliseconds: milliseconds, purpose: purpose)
+        let run = PumpRun(id: nextID, times: times, purpose: purpose)
         nextID = nextID == .max ? 1 : nextID + 1
         relinking = false
-        activity = .running(run, elapsedMilliseconds: 0, confirmed: false)
-        link.send(PumpProtocol.run(run))
+        activity = .running(run, elapsed: PumpTimes(), confirmed: false)
+        link.send(PumpProtocol.run(id: run.id, times))
         DispatchQueue.main.asyncAfter(deadline: .now() + confirmTimeout) { [weak self] in
             self?.giveUpIfUnconfirmed(run)
         }
@@ -129,36 +221,64 @@ final class Dispenser {
         guard linkState == .connected,
               case .running(run, _, confirmed: false) = activity else { return }
         link.send(PumpProtocol.stop)
-        activity = .finished(run, elapsedMilliseconds: 0, .unknown)
+        activity = .finished(run, elapsed: PumpTimes(), .unknown)
     }
 
     private func linkChanged(_ state: LinkState) {
-        if linkState == .connected && state != .connected { relinking = true }
+        if linkState == .connected && state != .connected {
+            relinking = true
+            storedButtons = nil
+            pumpsHavePower = true
+        }
         linkState = state
-        if state == .connected { link.readStatus() }
+        if state == .connected { link.read() }
     }
 
     private func received(_ data: Data) {
-        guard let status = PumpStatus(data), case .running(let run, let elapsed, let confirmed) = activity else { return }
-        guard status.runID == run.id, status.state != .idle else {
+        guard let status = PumpStatus(data) else { return }
+        pumpsHavePower = status.powered
+
+        switch activity {
+        case .running(let run, _, _) where run.id == status.runID && status.state != .idle,
+             .finished(let run, _, _) where run.id == status.runID && status.state == .running:
+            follow(run, status)
+        case .running(let run, let elapsed, let confirmed):
             // An older run's status can still arrive just after starting. Once this run was
             // confirmed, or after reconnecting, it means the controller has forgotten it.
-            if confirmed || relinking {
-                activity = .finished(run, elapsedMilliseconds: elapsed, .unknown)
+            if !confirmed && !relinking && status.state == .running {
+                activity = .finished(run, elapsed: elapsed, .notStarted)
+            } else if run.purpose == .button {
+                activity = .idle
+            } else if confirmed || relinking {
+                activity = .finished(run, elapsed: elapsed, .unknown)
             }
-            return
+        case .finished:
+            break
+        case .idle:
+            if status.state == .running && status.runID == PumpProtocol.buttonRunID {
+                follow(PumpRun(id: status.runID, times: status.times, purpose: .button), status)
+            }
         }
         relinking = false
-        let ms = status.elapsedMilliseconds
-        switch status.state {
-        case .idle, .running: activity = .running(run, elapsedMilliseconds: ms, confirmed: true)
-        case .completed: activity = .finished(run, elapsedMilliseconds: ms, .completed)
-        case .stopped: activity = .finished(run, elapsedMilliseconds: ms, .stopped)
-        case .linkLost: activity = .finished(run, elapsedMilliseconds: ms, .linkLost)
-        case .rejected: activity = .finished(run, elapsedMilliseconds: 0, .rejected)
-        }
     }
 
+    private func follow(_ run: PumpRun, _ status: PumpStatus) {
+        let outcome: Outcome
+        switch status.state {
+        case .idle, .running:
+            activity = .running(run, elapsed: status.elapsed, confirmed: true)
+            return
+        case .completed: outcome = .completed
+        case .stopped: outcome = .stopped
+        case .linkLost: outcome = .linkLost
+        case .noPower: outcome = .noPower
+        case .rejected: outcome = .notStarted
+        }
+        // Whoever pressed the button is standing at the board, so there is nothing to confirm here.
+        activity = run.purpose == .button ? .idle : .finished(run, elapsed: status.elapsed, outcome)
+    }
+
+    private static let drinksKey = "drinks"
+    private static let selectedKey = "selectedDrink"
     private static func rateKey(_ pump: Pump) -> String { "mlPerSecond.\(pump.rawValue)" }
-    private static func doseKey(_ pump: Pump) -> String { "doseMl.\(pump.rawValue)" }
 }

@@ -10,31 +10,62 @@ final class DosisCoreTests: XCTestCase {
     override func setUp() {
         store = UserDefaults(suiteName: suite)
         store.removePersistentDomain(forName: suite)
+        open()
+    }
+
+    private func open() {
         link = SimulatedLink()
-        dispenser = Dispenser(link: link, store: store, confirmTimeout: 0.2)
+        dispenser = Dispenser(link: link, store: store, confirmTimeout: 0.2, buttonDelay: 0.05)
     }
 
     private func spin(_ seconds: TimeInterval) {
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
     }
 
-    private func outcome() -> Dispenser.Outcome? {
+    private func calibrateAll(_ mlPerSecond: Double = 20) {
+        for pump in Pump.allCases { dispenser.setCalibration(Calibration(mlPerSecond: mlPerSecond), for: pump) }
+    }
+
+    /// Runs the closure with the phone deaf to the controller, as when the link is down.
+    private func offline(_ change: () -> Void) {
+        let deliver = link.onStatus
+        link.onStatus = nil
+        link.disconnect()
+        change()
+        link.onStatus = deliver
+        link.connect()
+    }
+
+    private var outcome: Dispenser.Outcome? {
         if case .finished(_, _, let outcome) = dispenser.activity { return outcome }
         return nil
     }
 
+    private var elapsed: PumpTimes? {
+        switch dispenser.activity {
+        case .running(_, let elapsed, _), .finished(_, let elapsed, _): return elapsed
+        case .idle: return nil
+        }
+    }
+
     // MARK: Messages
 
-    func testRunMessageMatchesFirmwareLayout() {
-        let run = PumpRun(id: 0x1234, pump: .bicarbonate, milliseconds: 60_000, purpose: .calibration)
-        XCTAssertEqual([UInt8](PumpProtocol.run(run)), [1, 2, 0x34, 0x12, 0x60, 0xEA, 0, 0])
+    func testMessagesMatchFirmwareLayout() {
+        let times = PumpTimes([.magnesium: 1000, .bicarbonate: 60_000])
+        XCTAssertEqual([UInt8](PumpProtocol.run(id: 0x1234, times)), [1, 0x34, 0x12, 0xE8, 3, 0, 0, 0x60, 0xEA])
+        XCTAssertEqual([UInt8](PumpProtocol.setButtons(times)), [2, 0xE8, 3, 0, 0, 0x60, 0xEA])
     }
 
     func testReadsFirmwareStatus() {
-        XCTAssertEqual(PumpStatus(Data([1, 2, 0x34, 0x12, 0x02, 0x01, 0, 0])),
-                       PumpStatus(state: .running, runID: 0x1234, elapsedMilliseconds: 0x0102))
+        // The same bytes as in firmware/test/pump_controller_test.cpp.
+        let data = Data([1, 2, 0x34, 0x12, 1, 0xE8, 3, 0, 0, 2, 1, 0xE8, 3, 0, 0, 0x88, 0x13])
+        let status = PumpStatus(state: .running, pump: .bicarbonate, runID: 0x1234, powered: true,
+                                elapsed: PumpTimes([.magnesium: 1000, .bicarbonate: 0x0102]),
+                                times: PumpTimes([.magnesium: 1000, .bicarbonate: 5000]))
+        XCTAssertEqual(PumpStatus(data), status)
+        XCTAssertEqual(status.data, data)
         XCTAssertNil(PumpStatus(Data([1, 2, 3])))
-        XCTAssertNil(PumpStatus(Data([9, 0, 0, 0, 0, 0, 0, 0])))
+        XCTAssertNil(PumpStatus(Data([9] + [UInt8](repeating: 0, count: 16))))
     }
 
     // MARK: Dose arithmetic
@@ -44,18 +75,9 @@ final class DosisCoreTests: XCTestCase {
         let calibration = try XCTUnwrap(Calibration(totalGrams: 25.25, runs: 5))
         XCTAssertEqual(calibration.mlPerSecond, 1, accuracy: 1e-9)
         XCTAssertEqual(calibration.milliseconds(forMl: 5.2), 5200)
-        XCTAssertEqual(calibration.ml(afterMilliseconds: 1500), 1.5, accuracy: 1e-9)
         XCTAssertNil(Calibration(totalGrams: 0, runs: 5))
         XCTAssertNil(Calibration(totalGrams: 5, runs: 0))
-    }
-
-    func testDoseThatWouldTakeTooLongIsRefused() {
-        let slow = Calibration(mlPerSecond: 0.1)
-        XCTAssertNil(slow.milliseconds(forMl: 20))
-        dispenser.setCalibration(slow, for: .calcium)
-        dispenser.dispense(20, from: .calcium)
-        XCTAssertEqual(dispenser.activity, .idle)
-        XCTAssertTrue(link.sent.isEmpty)
+        XCTAssertNil(Calibration(mlPerSecond: 0.1).milliseconds(forMl: 20))
     }
 
     func testDoseIsRoundedAndKeptInRange() {
@@ -65,32 +87,60 @@ final class DosisCoreTests: XCTestCase {
         XCTAssertEqual(Dose.clamped(.nan), 0.5)
     }
 
-    func testSettingsAreRemembered() {
-        dispenser.setDose(7.3, for: .calcium)
+    // MARK: Drinks
+
+    func testStartsWithCoffeeAndBeer() {
+        XCTAssertEqual(dispenser.drinks.map(\.name), ["Coffee", "Beer"])
+        XCTAssertEqual(dispenser.drink.pumps, [.magnesium, .bicarbonate])
+        XCTAssertEqual(dispenser.drinks[1].pumps, Pump.allCases)
+    }
+
+    func testDrinksAreRemembered() {
+        dispenser.drink.setMl(7.3, of: .magnesium)
+        dispenser.addDrink(named: "Tea")
+        dispenser.drink.setUses(.magnesium, false)
         dispenser.setCalibration(Calibration(mlPerSecond: 0.8), for: .calcium)
-        let reopened = Dispenser(link: SimulatedLink(), store: store)
-        XCTAssertEqual(reopened.dose(for: .calcium), 7.3)
-        XCTAssertEqual(reopened.calibrations[.calcium], Calibration(mlPerSecond: 0.8))
-        XCTAssertNil(reopened.calibrations[.magnesium])
+        let before = dispenser.drinks
+        open()
+        XCTAssertEqual(dispenser.drinks, before)
+        XCTAssertEqual(dispenser.drink.name, "Tea")
+        XCTAssertEqual(dispenser.drink.pumps, [.bicarbonate])
+        XCTAssertEqual(dispenser.drinks[0].ml(of: .magnesium), 7.3)
+        XCTAssertEqual(dispenser.calibrations, [.calcium: Calibration(mlPerSecond: 0.8)])
     }
 
-    // MARK: Runs
-
-    func testUncalibratedPumpDoesNotRun() {
-        dispenser.dispense(5, from: .magnesium)
-        XCTAssertEqual(dispenser.activity, .idle)
-        XCTAssertTrue(link.sent.isEmpty)
+    func testLastDrinkCannotBeDeleted() {
+        dispenser.deleteDrink()
+        XCTAssertEqual(dispenser.drink.name, "Beer")
+        dispenser.deleteDrink()
+        XCTAssertEqual(dispenser.drinks.count, 1)
     }
 
-    func testDoseRunsToTheEnd() {
-        dispenser.setCalibration(Calibration(mlPerSecond: 10), for: .magnesium)
-        dispenser.dispense(3, from: .magnesium)
-        XCTAssertTrue(dispenser.isRunning)
+    // MARK: Dispensing
+
+    func testDrinkRunsItsPumpsOneAfterAnother() {
+        calibrateAll()
+        dispenser.dispenseDrink()
+        spin(0.15)
+        XCTAssertGreaterThan(elapsed?[.magnesium] ?? 0, 0)
+        XCTAssertEqual(elapsed?[.bicarbonate], 0)
         spin(0.6)
-        XCTAssertEqual(outcome(), .completed)
+        XCTAssertEqual(outcome, .completed)
+        XCTAssertEqual(elapsed, PumpTimes([.magnesium: 250, .bicarbonate: 250]))
     }
 
-    func testOnlyOnePumpAtATime() {
+    func testDrinkNeedsEveryChosenPumpCalibrated() {
+        dispenser.setCalibration(Calibration(mlPerSecond: 1), for: .magnesium)
+        XCTAssertFalse(dispenser.drinkIsReady)
+        dispenser.dispenseDrink()
+        XCTAssertEqual(dispenser.activity, .idle)
+        dispenser.drink.setUses(.bicarbonate, false)
+        XCTAssertTrue(dispenser.drinkIsReady)
+        dispenser.drink.setUses(.magnesium, false)
+        XCTAssertFalse(dispenser.drinkIsReady)
+    }
+
+    func testOnlyOneRunAtATime() {
         dispenser.calibrationRun(.magnesium)
         dispenser.calibrationRun(.calcium)
         XCTAssertEqual(link.sent.count, 1)
@@ -100,42 +150,33 @@ final class DosisCoreTests: XCTestCase {
         dispenser.calibrationRun(.magnesium)
         spin(0.3)
         dispenser.stop()
-        guard case .finished(_, let ms, .stopped) = dispenser.activity else { return XCTFail("\(dispenser.activity)") }
-        XCTAssertGreaterThan(ms, 200)
-        XCTAssertLessThan(ms, 1500)
+        XCTAssertEqual(outcome, .stopped)
+        XCTAssertGreaterThan(elapsed?[.magnesium] ?? 0, 200)
+        XCTAssertLessThan(elapsed?[.magnesium] ?? 0, 1500)
     }
 
     func testLostConnectionReportsWhatRanAfterReconnecting() {
         dispenser.calibrationRun(.magnesium)
         spin(0.1)
-        // The phone does not hear the controller stop, because the link is down.
-        let deliver = link.onStatus
-        link.onStatus = nil
-        link.disconnect()
-        XCTAssertTrue(dispenser.isRunning)
-        XCTAssertFalse(dispenser.canStart)
-        link.onStatus = deliver
-        link.connect()
-        XCTAssertEqual(outcome(), .linkLost)
+        offline {
+            XCTAssertTrue(dispenser.isRunning)
+            XCTAssertFalse(dispenser.canStart)
+        }
+        XCTAssertEqual(outcome, .linkLost)
     }
 
     func testControllerRestartIsReportedAsUnknown() {
         dispenser.calibrationRun(.magnesium)
         spin(0.1)
-        let deliver = link.onStatus
-        link.onStatus = nil
-        link.disconnect()
-        link.restart()
-        link.onStatus = deliver
-        link.connect()
-        XCTAssertEqual(outcome(), .unknown)
+        offline { link.restart() }
+        XCTAssertEqual(outcome, .unknown)
     }
 
     func testUnconfirmedRunIsStopped() {
         link.onStatus = nil
         dispenser.calibrationRun(.magnesium)
         spin(0.4)
-        XCTAssertEqual(outcome(), .unknown)
+        XCTAssertEqual(outcome, .unknown)
         XCTAssertEqual(link.sent.last, PumpProtocol.stop)
     }
 
@@ -144,5 +185,92 @@ final class DosisCoreTests: XCTestCase {
         dispenser.calibrationRun(.magnesium)
         XCTAssertEqual(dispenser.activity, .idle)
         XCTAssertTrue(link.sent.isEmpty)
+    }
+
+    func testStopButtonEndsTheRunAndBlocksNewOnes() {
+        dispenser.calibrationRun(.magnesium)
+        spin(0.1)
+        link.setPowered(false)
+        XCTAssertEqual(outcome, .noPower)
+        dispenser.dismiss()
+        XCTAssertFalse(dispenser.canStart)
+        link.setPowered(true)
+        XCTAssertTrue(dispenser.canStart)
+        XCTAssertEqual(dispenser.activity, .idle)
+    }
+
+    // MARK: Buttons on the board
+
+    func testButtonsFollowTheSelectedDrink() {
+        calibrateAll(1)
+        spin(0.1)
+        XCTAssertEqual(link.buttons, PumpTimes([.magnesium: 5000, .bicarbonate: 5000]))
+        XCTAssertTrue(dispenser.buttonsAreUpToDate)
+        dispenser.select(dispenser.drinks[1].id)
+        XCTAssertFalse(dispenser.buttonsAreUpToDate)
+        for ml in [5.1, 5.2, 5.3] { dispenser.drink.setMl(ml, of: .calcium) }
+        spin(0.1)
+        XCTAssertEqual(link.buttons, PumpTimes([.magnesium: 5000, .calcium: 5300, .bicarbonate: 5000]))
+        XCTAssertEqual(link.sent.count, 2)
+    }
+
+    func testChangesMadeOfflineReachTheButtonsOnReconnecting() {
+        calibrateAll(1)
+        spin(0.1)
+        link.disconnect()
+        dispenser.drink.setMl(8, of: .magnesium)
+        spin(0.1)
+        XCTAssertEqual(link.buttons[.magnesium], 5000)
+        XCTAssertFalse(dispenser.buttonsAreUpToDate)
+        link.connect()
+        XCTAssertEqual(link.buttons[.magnesium], 8000)
+        XCTAssertTrue(dispenser.buttonsAreUpToDate)
+    }
+
+    func testReinstalledAppDoesNotWipeTheButtons() {
+        let stored = PumpTimes([.calcium: 4000])
+        link.send(PumpProtocol.setButtons(stored))
+        link.disconnect()
+        link.connect()
+        dispenser.drink.setMl(8, of: .magnesium)
+        spin(0.1)
+        XCTAssertEqual(link.buttons, stored)
+    }
+
+    func testButtonRunShowsInTheAppAndClearsItself() {
+        calibrateAll()
+        spin(0.1)
+        link.pressButton(.bicarbonate)
+        guard case .running(let run, _, _) = dispenser.activity else { return XCTFail("\(dispenser.activity)") }
+        XCTAssertEqual(run.purpose, .button)
+        XCTAssertFalse(dispenser.canStart)
+        spin(0.4)
+        XCTAssertEqual(dispenser.activity, .idle)
+        link.pressButton(.calcium)
+        XCTAssertEqual(dispenser.activity, .idle)
+    }
+
+    func testButtonRunContinuesWithoutThePhone() {
+        calibrateAll(1)
+        spin(0.1)
+        link.pressButton(.magnesium)
+        offline { spin(0.1) }
+        XCTAssertTrue(dispenser.isRunning)
+        dispenser.stop()
+        XCTAssertEqual(dispenser.activity, .idle)
+    }
+
+    func testRunThatLosesToAButtonPressIsNotStarted() {
+        calibrateAll(1)
+        spin(0.1)
+        let deliver = link.onStatus
+        link.onStatus = nil
+        link.pressButton(.magnesium)
+        link.onStatus = deliver
+        dispenser.dispenseDrink()
+        spin(0.1)
+        XCTAssertEqual(outcome, .notStarted)
+        spin(0.3)
+        XCTAssertNotEqual(link.sent.last, PumpProtocol.stop)
     }
 }

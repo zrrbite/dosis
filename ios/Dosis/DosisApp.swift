@@ -16,7 +16,7 @@ struct DosisApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PumpsView()
+            DrinkView()
                 .environment(dispenser)
         }
         .onChange(of: scenePhase) { _, phase in
