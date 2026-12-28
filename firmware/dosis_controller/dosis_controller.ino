@@ -20,7 +20,7 @@
 // 12 V. Set to false for the ready-made MOSFET board, which leaves it unconnected.
 const bool SENSES_STOP_BUTTON = true;
 
-// Magnesium, calcium, bicarbonate. These pins stay quiet while the ESP32 boots.
+// Pumps 1 to 3. These pins stay quiet while the ESP32 boots.
 const uint8_t PUMP_PINS[PUMP_COUNT] = {25, 26, 27};
 // Each button connects its pin to GND when pressed.
 const uint8_t BUTTON_PINS[PUMP_COUNT] = {21, 19, 18};
