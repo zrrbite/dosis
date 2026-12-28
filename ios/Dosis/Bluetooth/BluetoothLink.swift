@@ -4,15 +4,18 @@ import CoreBluetooth
 final class BluetoothLink: NSObject, PumpLink {
     var onState: ((LinkState) -> Void)?
     var onStatus: ((Data) -> Void)?
+    var onButtons: ((Data) -> Void)?
 
     private let serviceUUID = CBUUID(string: PumpProtocol.serviceUUID)
     private let commandUUID = CBUUID(string: PumpProtocol.commandUUID)
     private let statusUUID = CBUUID(string: PumpProtocol.statusUUID)
+    private let buttonsUUID = CBUUID(string: PumpProtocol.buttonsUUID)
 
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
     private var command: CBCharacteristic?
-    private var status: CBCharacteristic?
+    /// The status and the button times, which the controller sends when they change.
+    private var updates: [CBCharacteristic] = []
 
     func start() {
         // Creating the manager is what makes iOS ask for Bluetooth permission.
@@ -24,15 +27,14 @@ final class BluetoothLink: NSObject, PumpLink {
         peripheral.writeValue(message, for: command, type: .withResponse)
     }
 
-    func readStatus() {
-        guard let peripheral, let status else { return }
-        peripheral.readValue(for: status)
+    func read() {
+        for characteristic in updates { peripheral?.readValue(for: characteristic) }
     }
 
     private func search() {
         peripheral = nil
         command = nil
-        status = nil
+        updates = []
         onState?(.searching)
         central?.scanForPeripherals(withServices: [serviceUUID])
     }
@@ -74,29 +76,30 @@ extension BluetoothLink: CBPeripheralDelegate {
             central?.cancelPeripheralConnection(peripheral)
             return
         }
-        peripheral.discoverCharacteristics([commandUUID, statusUUID], for: service)
+        peripheral.discoverCharacteristics([commandUUID, statusUUID, buttonsUUID], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         command = service.characteristics?.first { $0.uuid == commandUUID }
-        status = service.characteristics?.first { $0.uuid == statusUUID }
-        guard command != nil, let status else {
+        updates = service.characteristics?.filter { [statusUUID, buttonsUUID].contains($0.uuid) } ?? []
+        guard command != nil, updates.count == 2 else {
             central?.cancelPeripheralConnection(peripheral)
             return
         }
-        peripheral.setNotifyValue(true, for: status)
+        for characteristic in updates { peripheral.setNotifyValue(true, for: characteristic) }
     }
 
     /// Ready only once updates are switched on, so no run starts unseen.
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         if characteristic.isNotifying {
-            onState?(.connected)
+            if updates.allSatisfy(\.isNotifying) { onState?(.connected) }
         } else {
             central?.cancelPeripheralConnection(peripheral)
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        if error == nil, let value = characteristic.value { onStatus?(value) }
+        guard error == nil, let value = characteristic.value else { return }
+        if characteristic.uuid == statusUUID { onStatus?(value) } else { onButtons?(value) }
     }
 }

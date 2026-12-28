@@ -1,38 +1,16 @@
 import SwiftUI
 
-/// Covers the screen while a dose runs, so Stop is always in reach.
+/// Covers the screen while the pumps run, so Stop is always in reach.
 struct DosingView: View {
     @Environment(Dispenser.self) private var dispenser
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             switch dispenser.activity {
-            case .running(let run, let ms, _):
-                let lost = dispenser.linkState != .connected
-                header(lost ? "Connection lost" : "Adding \(run.pump.name.lowercased())",
-                       lost ? "Dosis turns the pump off by itself when it loses the phone. Reconnecting to see how much went in."
-                            : "About \(max(1, (run.milliseconds - ms + 999) / 1000)) seconds left")
-                Spacer()
-                progress(run, ms)
-                Spacer()
-                if lost {
-                    Button("Close") { dispenser.dismiss() }.buttonStyle(BigButtonStyle(kind: .soft))
-                } else {
-                    Button("Stop") { dispenser.stop() }.buttonStyle(BigButtonStyle(kind: .stop))
-                }
-            case .finished(let run, let ms, let outcome):
-                header(title(outcome), detail(run, outcome))
-                Spacer()
-                if outcome != .unknown { progress(run, ms) }
-                Spacer()
-                if outcome == .stopped || outcome == .linkLost, let rest = remaining(run, ms) {
-                    Button("Dispense the remaining \(mlText(rest))") { dispenser.dispense(rest, from: run.pump) }
-                        .buttonStyle(BigButtonStyle())
-                        .disabled(!dispenser.canStart)
-                    Button("End this dose") { dispenser.dismiss() }.buttonStyle(BigButtonStyle(kind: .soft))
-                } else {
-                    Button("Done") { dispenser.dismiss() }.buttonStyle(BigButtonStyle())
-                }
+            case .running(let run, let elapsed, _):
+                running(run, elapsed)
+            case .finished(let run, let elapsed, let outcome):
+                finished(run, elapsed, outcome)
             case .idle:
                 Spacer()
             }
@@ -43,6 +21,47 @@ struct DosingView: View {
         .foregroundStyle(Color.ink)
     }
 
+    @ViewBuilder private func running(_ run: PumpRun, _ elapsed: PumpTimes) -> some View {
+        let lost = dispenser.linkState != .connected
+        let current = Pump.allCases.first { elapsed[$0] < run.times[$0] }
+        if lost {
+            header("Connection lost", run.purpose == .button
+                ? "This dose was started on Dosis, so it carries on without the phone."
+                : "Dosis turns the pump off by itself when it loses the phone. Reconnecting to see how much went in.")
+        } else {
+            let left = max(1, (run.times.total - elapsed.total + 999) / 1000)
+            header("Adding \(current?.name.lowercased() ?? "minerals")",
+                   (run.purpose == .button ? "Started with the button. " : "") + "About \(left) seconds left")
+        }
+        Spacer()
+        progress(run, elapsed)
+        Spacer()
+        if lost {
+            Button("Close") { dispenser.dismiss() }.buttonStyle(BigButtonStyle(kind: .soft))
+        } else {
+            Button("Stop") { dispenser.stop() }.buttonStyle(BigButtonStyle(kind: .stop))
+        }
+    }
+
+    @ViewBuilder private func finished(_ run: PumpRun, _ elapsed: PumpTimes, _ outcome: Dispenser.Outcome) -> some View {
+        let rest = remaining(run, elapsed)
+        header(title(outcome), detail(outcome))
+        Spacer()
+        if outcome != .unknown && outcome != .notStarted { progress(run, elapsed) }
+        Spacer()
+        if [.stopped, .linkLost, .noPower].contains(outcome), !rest.isEmpty {
+            if let help = dispenser.connectionHelp {
+                Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
+            }
+            Button("Dispense the remaining \(mlText(rest.values.reduce(0, +)))") { dispenser.dispense(rest) }
+                .buttonStyle(BigButtonStyle())
+                .disabled(!dispenser.canStart)
+            Button("End this dose") { dispenser.dismiss() }.buttonStyle(BigButtonStyle(kind: .soft))
+        } else {
+            Button("Done") { dispenser.dismiss() }.buttonStyle(BigButtonStyle())
+        }
+    }
+
     private func header(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
@@ -50,38 +69,44 @@ struct DosingView: View {
         }
     }
 
-    private func progress(_ run: PumpRun, _ ms: Int) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(mlText(given(run, ms), decimals: 2))
-                .font(.system(size: 64, weight: .bold).monospacedDigit())
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-            GeometryReader { box in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.track)
-                    Capsule().fill(run.pump.color)
-                        .frame(width: box.size.width * min(1, Double(ms) / Double(run.milliseconds)))
+    private func progress(_ run: PumpRun, _ elapsed: PumpTimes) -> some View {
+        VStack(spacing: 28) {
+            ForEach(Pump.allCases.filter { run.times[$0] > 0 }) { pump in
+                let part = Double(elapsed[pump]) / Double(run.times[pump])
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(pump.name).font(.headline)
+                        Spacer()
+                        Text(mlText(target(run, pump) * part, decimals: 2)).font(.title.bold().monospacedDigit())
+                        Text("of \(mlText(target(run, pump)))").font(.subheadline).foregroundStyle(Color.quietInk)
+                    }
+                    GeometryReader { box in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.track)
+                            Capsule().fill(pump.color).frame(width: box.size.width * min(1, part))
+                        }
+                    }
+                    .frame(height: 14)
                 }
+                .accessibilityElement(children: .combine)
             }
-            .frame(height: 14)
-            Text("of \(mlText(target(run)))").font(.headline).foregroundStyle(Color.quietInk)
         }
-        .accessibilityElement(children: .combine)
     }
 
-    private func target(_ run: PumpRun) -> Double {
-        if case .dose(let ml) = run.purpose { return ml }
-        return 0
+    private func target(_ run: PumpRun, _ pump: Pump) -> Double {
+        if case .dose(let ml) = run.purpose { return ml[pump] ?? 0 }
+        return dispenser.calibrations[pump]?.ml(afterMilliseconds: run.times[pump]) ?? 0
     }
 
-    private func given(_ run: PumpRun, _ ms: Int) -> Double {
-        target(run) * Double(ms) / Double(run.milliseconds)
-    }
-
-    /// Nil when what is left is too little to be worth running.
-    private func remaining(_ run: PumpRun, _ ms: Int) -> Double? {
-        let rest = target(run) - given(run, ms)
-        return rest >= 0.1 ? rest : nil
+    /// Leaves out pumps with too little left to be worth running.
+    private func remaining(_ run: PumpRun, _ elapsed: PumpTimes) -> [Pump: Double] {
+        guard case .dose(let ml) = run.purpose else { return [:] }
+        var rest: [Pump: Double] = [:]
+        for (pump, target) in ml where run.times[pump] > 0 {
+            let left = target * (1 - Double(elapsed[pump]) / Double(run.times[pump]))
+            if left >= 0.1 { rest[pump] = left }
+        }
+        return rest
     }
 
     private func title(_ outcome: Dispenser.Outcome) -> String {
@@ -89,18 +114,20 @@ struct DosingView: View {
         case .completed: "Done"
         case .stopped: "Stopped"
         case .linkLost: "Connection was lost"
-        case .rejected: "Not started"
+        case .noPower: "The pumps lost power"
+        case .notStarted: "Not started"
         case .unknown: "Check your water"
         }
     }
 
-    private func detail(_ run: PumpRun, _ outcome: Dispenser.Outcome) -> String {
+    private func detail(_ outcome: Dispenser.Outcome) -> String {
         switch outcome {
-        case .completed: "\(run.pump.name) has been added. Give the water a stir."
-        case .stopped: "The pump is off."
+        case .completed: "Give the water a stir."
+        case .stopped: "The pumps are off."
         case .linkLost: "Dosis turned the pump off when it lost the phone."
-        case .rejected: "Dosis refused this dose, so nothing was added."
-        case .unknown: "Dosis did not report back, so some or none of the \(run.pump.name.lowercased()) may have gone in."
+        case .noPower: "The stop button was pressed, or the 12 V supply was cut."
+        case .notStarted: "Dosis was busy or refused this dose, so nothing was added."
+        case .unknown: "Dosis did not report back, so some or none of the dose may have gone in."
         }
     }
 }

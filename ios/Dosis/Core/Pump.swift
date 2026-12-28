@@ -25,14 +25,16 @@ enum Pump: Int, CaseIterable, Identifiable, Codable {
 
 struct PumpRun: Equatable {
     enum Purpose: Equatable {
-        case dose(ml: Double)
+        /// `ml` holds the dose of each pump that takes part.
+        case dose(ml: [Pump: Double])
+        /// Started with a button on the board.
+        case button
         case fillTube
         case calibration
     }
 
     var id: UInt16
-    var pump: Pump
-    var milliseconds: Int
+    var times: PumpTimes
     var purpose: Purpose
 }
 

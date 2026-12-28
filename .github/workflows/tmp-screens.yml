@@ -1,0 +1,42 @@
+name: Temporary screenshots
+on: { push: { branches: [claude/project-thread-gkidtg] } }
+permissions: { contents: write }
+jobs:
+  screens:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'P'
+          p='ios/Dosis/Views/DrinkView.swift'; s=open(p).read()
+          s=s.replace('.sheet(item: $calibrating)','''.onAppear {
+              let e = ProcessInfo.processInfo.environment["SHOT"]
+              for p in Pump.allCases where !(e == "uncal" && p == .calcium) { dispenser.setCalibration(Calibration(mlPerSecond: 0.8), for: p) }
+              dispenser.drink.setMl(6.5, of: .bicarbonate)
+              if e != "coffee" && e != "new" { dispenser.select(dispenser.drinks[1].id) }
+              DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                  if e == "new" { ask(.new, "") }
+                  if e == "dose" || e == "stopped" { dispenser.dispenseDrink() }
+              }
+              if e == "stopped" { DispatchQueue.main.asyncAfter(deadline: .now() + 10) { dispenser.stop() } }
+          }
+          .sheet(item: $calibrating)''',1); open(p,'w').write(s)
+          P
+          xcodebuild -project ios/Dosis.xcodeproj -scheme Dosis -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "warning:|error:|BUILD"
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID
+          xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
+          mkdir out
+          for s in coffee beer uncal new dose stopped; do
+            xcrun simctl uninstall $ID com.zrrbite.dosis; xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
+            SIMCTL_CHILD_SHOT=$s xcrun simctl launch $ID com.zrrbite.dosis
+            sleep $([ $s = stopped ] && echo 15 || echo 11)
+            xcrun simctl io $ID screenshot out/$s.png
+          done
+      - run: |
+          git checkout -q ios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv out tmp-screens && git add tmp-screens
+          git commit -qm "Temporary screenshots [skip ci]"
+          git pull -q --rebase && git push -q
