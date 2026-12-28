@@ -45,13 +45,62 @@ dose = recipe ml × your water / the recipe's water
 
 The app remembers the water amount for each drink, and the Dispense button shows it.
 
-One run gives 0.5–20 ml and lasts at most 60 seconds. If the scaled dose falls outside that, the app does not dispense, and shows the most or least water that works. It never changes the dose to fit, because the water would come out at the wrong strength. Treat a larger batch in parts.
+One run gives 0.5–20 ml of each mineral and lasts at most 60 seconds per pump. The app splits a bigger dose into equal parts, up to 10, and starts each run when the one before has ended. Stop ends the whole dose. If a run ended while the app was in the background, the app waits for you instead of starting the next one.
+
+If the dose is too small for one run or too big for 10, the app does not dispense, and shows the least or most water that works. It never changes the dose to fit, because the water would come out at the wrong strength.
+
+## Bottle strength
+
+The strength can be entered in three ways, and uses the molar mass of the compound, crystal water included:
+
+- **Grams per litre** of finished solution.
+- **What you mixed:** the grams of salt and the ml it became.
+- **Times a level,** such as ×100 of water with 100 ppm as CaCO₃. For MgSO₄·7H₂O that is 24.6 g per litre. The level can also be of one ion, such as magnesium.
+
+## Doses from ppm
+
+For beer, "Set doses from ppm" works out the ml from the levels you want in the water. It is filled in like [Brewer's Friend's calculator](https://www.brewersfriend.com/water-chemistry/):
+
+1. How much water you have, and how much of it is distilled or RO water.
+2. The levels in your tap water, and the target levels. A target can be left empty. Some of Brewer's Friend's target profiles can be filled in from a list.
+The app uses the bottles that are in the pumps. Each needs a mineral from the list and a strength.
+
+One gram of salt in one litre of water adds:
+
+| Salt | Adds, in ppm |
+|---|---|
+| MgSO₄·7H₂O | Mg 98.6, SO₄ 389.7 |
+| CaCl₂·2H₂O | Ca 272.6, Cl 482.3 |
+| CaCl₂, water-free | Ca 361.1, Cl 638.9 |
+| NaHCO₃ | Na 273.7, HCO₃ 726.3 |
+| NaCl | Na 393.4, Cl 606.6 |
+| MgCl₂·6H₂O | Mg 119.6, Cl 348.8 |
+| KHCO₃ | HCO₃ 609.5, and potassium, which is not counted |
+| CaSO₄·2H₂O, gypsum | Ca 232.8, SO₄ 557.9 |
+
+```
+grams per litre of water = (target − start) / ppm per gram
+ml to dose               = grams per litre × litres of water / bottle strength × 1000
+```
+
+With several minerals, the app finds the doses with the smallest differences from the target, as a sum of squares.
+
+The app also counts the water in the doses themselves, which matters with weak bottles.
+
+- **Each mineral adds two things at once,** so not every target can be met. The app shows the level every ion ends at. By default no level goes over its target. You can allow that, which often gets closer overall.
+- **Which three minerals?** If others would get clearly closer to the target than the loaded ones, the app names them.
+- **Nothing can be taken out.** If the tap water is already over a target, mix in distilled or RO water.
+- **Gypsum is weighed in by hand,** because only about 2 g dissolves in a litre. Enter the grams you add and the doses make room for them, or let the app suggest an amount. The ppm count it as spread over all the water you entered.
+
+The results match Brewer's Friend within 1.5 ppm for a 20 L test batch. Its sodium from baking soda is about 4% higher than the figure above, which is from the molar masses.
+
+A 20 L batch needs stronger bottles than coffee does. For example, 75 ppm calcium in 20 L of distilled water takes 5.5 g of CaCl₂·2H₂O: 22 ml of a 250 g/L solution, but 374 ml of a 14.7 g/L one, which is more than the app dispenses. **Calibrate with plain water when a bottle is strong,** because the app turns grams into ml with 1.01 g/ml, and strong solutions are heavier.
 
 ## The dispense buttons
 
 - A press gives the full dose of the bottle in that pump, for the water amount last entered in the app. The board can't know that you have a different amount this time.
 - Pressing the running pump's button again stops it. The next press gives a full dose, not the rest.
-- The button of a pump whose bottle is off in the drink, not calibrated, or given a dose out of range does nothing.
+- The button of a pump whose bottle is off in the drink, not calibrated, or given a dose that doesn't fit in one run does nothing.
 - During a run, the other pumps' buttons do nothing.
 - For one second after a run, a press does nothing. A press meant to stop the pump can land just too late, and would otherwise give a second dose.
 - Changing the drink, a dose or the water amount in the app updates the buttons. If the phone is not connected, they update when it next connects.
@@ -59,7 +108,7 @@ One run gives 0.5–20 ml and lasts at most 60 seconds. If the scaled dose falls
 ## Safety
 
 - Only one pump can run at a time. A start message is ignored during a run.
-- Each pump runs for at most 60 seconds, checked by the controller. The app also limits a dose to 0.5–20 ml.
+- Each pump runs for at most 60 seconds, checked by the controller. The app also limits a run to 0.5–20 ml of each mineral, and a dose to 10 runs.
 - A separate hardware timer switches the pump off on time, even if the rest of the program hangs.
 - Losing the phone stops a run that the phone started. After reconnecting, the app shows how much went in and offers the rest. A run started with a button carries on.
 - A repeated start message is ignored, so it cannot dose twice.

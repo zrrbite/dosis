@@ -103,24 +103,17 @@ private struct BottleForm: View {
                     TextField("Name", text: $bottle.name).multilineTextAlignment(.trailing).focused($typing)
                 }
             } footer: {
-                if bottle.salt == .calciumSulfate {
+                if bottle.salt?.canBeBottled == false {
                     Text("Gypsum barely dissolves, about 2 g per litre, so it does not work as a concentrate.")
                 }
             }
             .listRowBackground(Color.card)
             Section {
-                LabeledContent("Strength") {
-                    HStack(spacing: 4) {
-                        TextField("0", value: $bottle.gramsPerLitre, format: .number.precision(.fractionLength(0...2)))
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .focused($typing)
-                            .accessibilityLabel("Strength in grams per litre")
-                        Text("g per litre")
-                    }
-                }
+                StrengthFields(bottle: $bottle, typing: $typing)
+            } header: {
+                Text("Strength").foregroundStyle(Color.quietInk)
             } footer: {
-                Text("Optional. The grams of mineral in each litre of solution. Changing it does not change the ml in your drinks.")
+                Text("Optional, but needed to set doses from ppm. Changing it does not change the ml in your drinks.")
             }
             .listRowBackground(Color.card)
             if exists {
@@ -168,9 +161,111 @@ private struct BottleForm: View {
 
     private func save() {
         bottle.name = name
-        if let strength = bottle.gramsPerLitre, !(strength > 0) { bottle.gramsPerLitre = nil }
+        bottle.gramsPerLitre = bottle.strength?.gramsPerLitre(of: bottle.salt)
         dispenser.save(bottle)
         saved(bottle.id)
+    }
+}
+
+/// The ways to enter a strength. Whatever way is used, it comes down to grams per litre.
+private struct StrengthFields: View {
+    @Binding var bottle: Bottle
+    let typing: FocusState<Bool>.Binding
+    @State private var way: Way
+    @State private var perLitre: Double?
+    @State private var grams: Double?
+    @State private var ml: Double?
+    @State private var times: Double? = 100
+    @State private var ppm: Double?
+    /// Nil for ppm as CaCO₃.
+    @State private var ion: Ion?
+
+    private enum Way: Hashable { case perLitre, mixed, times }
+
+    init(bottle: Binding<Bottle>, typing: FocusState<Bool>.Binding) {
+        _bottle = bottle
+        self.typing = typing
+        var way = Way.perLitre
+        switch bottle.wrappedValue.strength ?? bottle.wrappedValue.gramsPerLitre.map({ .gramsPerLitre($0) }) {
+        case .gramsPerLitre(let value):
+            _perLitre = State(initialValue: value)
+        case .mixed(let grams, let ml):
+            way = .mixed
+            _grams = State(initialValue: grams)
+            _ml = State(initialValue: ml)
+        case .times(let times, let ppm, let ion):
+            way = .times
+            _times = State(initialValue: times)
+            _ppm = State(initialValue: ppm)
+            _ion = State(initialValue: ion)
+        case .timesCaCO3(let times, let ppm):
+            way = .times
+            _times = State(initialValue: times)
+            _ppm = State(initialValue: ppm)
+        case nil: break
+        }
+        _way = State(initialValue: way)
+    }
+
+    var body: some View {
+        Picker("Enter it as", selection: $way) {
+            Text("Grams per litre").tag(Way.perLitre)
+            Text("What I mixed").tag(Way.mixed)
+            if bottle.salt != nil { Text("Times a level, as ×100").tag(Way.times) }
+        }
+        .onChange(of: entered, initial: true) { _, new in bottle.strength = new }
+        .onChange(of: bottle.salt) { _, salt in
+            if salt == nil, way == .times { way = .perLitre }
+            if let salt, !levels(of: salt).contains(ion) { ion = levels(of: salt).first ?? nil }
+        }
+        .onAppear {
+            if let salt = bottle.salt, !levels(of: salt).contains(ion) { ion = levels(of: salt).first ?? nil }
+        }
+        switch way {
+        case .perLitre:
+            field("Salt in each litre", "g", $perLitre)
+        case .mixed:
+            field("Salt weighed out", "g", $grams)
+            field("Finished solution", "ml", $ml)
+        case .times:
+            field("Times stronger", "×", $times)
+            field("Than water with", "ppm", $ppm)
+            Picker("Counted as", selection: $ion) {
+                ForEach(bottle.salt.map(levels) ?? [], id: \.self) { Text($0?.name ?? "CaCO₃").tag($0) }
+            }
+        }
+        if way != .perLitre, let result = bottle.strength?.gramsPerLitre(of: bottle.salt) {
+            LabeledContent("Strength", value: result.formatted(.number.precision(.fractionLength(0...1))) + " g per litre")
+        }
+    }
+
+    private var entered: Strength? {
+        switch way {
+        case .perLitre: perLitre.map { .gramsPerLitre($0) }
+        case .mixed: grams.flatMap { grams in ml.map { .mixed(grams: grams, ml: $0) } }
+        case .times:
+            times.flatMap { times in
+                ppm.map { ppm in ion.map { .times(times, ppm: ppm, of: $0) } ?? .timesCaCO3(times, ppm: ppm) }
+            }
+        }
+    }
+
+    /// What "ppm" can be counted as for a salt. Nil is as CaCO₃.
+    private func levels(of salt: Salt) -> [Ion?] {
+        (salt.caCO3PerGram == nil ? [] : [nil]) + Ion.allCases.filter { salt.ppmPerGram[$0] != nil }
+    }
+
+    private func field(_ title: String, _ unit: String, _ value: Binding<Double?>) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 4) {
+                TextField("0", value: value, format: .number.precision(.fractionLength(0...2)))
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .focused(typing)
+                    .accessibilityLabel(title)
+                Text(unit)
+            }
+        }
     }
 }
 

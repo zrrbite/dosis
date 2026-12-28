@@ -279,14 +279,16 @@ final class DosisCoreTests: XCTestCase {
     func testDoseOutsideTheLimitsIsRefusedNotChanged() {
         calibrateAll(1)
         dispenser.drink.setMl(10, of: hco3)
-        dispenser.drink.setWaterMl(2000)
+        dispenser.drink.setMl(1, of: mg)
+        dispenser.drink.setWaterMl(20_000)
         XCTAssertTrue(dispenser.drinkIsReady)
-        dispenser.drink.setWaterMl(2100)
-        XCTAssertEqual(dispenser.doseProblem(for: hco3), .tooLarge(mostWaterMl: 2000))
+        dispenser.drink.setWaterMl(20_100)
+        XCTAssertEqual(dispenser.doseProblem(for: hco3), .tooLarge(mostWaterMl: 20_000))
         XCTAssertNil(dispenser.doseProblem(for: mg))
         dispenser.dispenseDrink()
         dispenser.dispenseOnly(hco3)
         XCTAssertEqual(dispenser.activity, .idle)
+        dispenser.drink.setWaterMl(10_500)
         XCTAssertEqual(dispenser.wantedButtons, PumpTimes([.one: 10_500]))
 
         dispenser.drink.setMl(1, of: hco3)
@@ -298,8 +300,8 @@ final class DosisCoreTests: XCTestCase {
 
     func testSlowPumpLimitsTheWaterByRunTime() {
         calibrateAll(0.2)
-        dispenser.drink.setWaterMl(3000)
-        XCTAssertEqual(dispenser.doseProblem(for: mg), .tooLarge(mostWaterMl: 2400))
+        dispenser.drink.setWaterMl(30_000)
+        XCTAssertEqual(dispenser.doseProblem(for: mg), .tooLarge(mostWaterMl: 24_000))
         dispenser.drink.setWaterMl(2400)
         XCTAssertTrue(dispenser.drinkIsReady)
         XCTAssertEqual(dispenser.wantedButtons[.one], 60_000)
@@ -483,5 +485,79 @@ final class DosisCoreTests: XCTestCase {
         XCTAssertEqual(outcome, .notStarted)
         pause()
         XCTAssertNotEqual(link.sent.last, PumpProtocol.stop)
+    }
+
+    // MARK: Doses too big for one run
+
+    func testBigDoseIsSplitIntoRuns() throws {
+        calibrateAll(200)
+        dispenser.dispense([.one: 45, .two: 10])
+        guard case .running(let first, _, _) = dispenser.activity else { return XCTFail("Not running") }
+        XCTAssertEqual(first.purpose, .dose(ml: [.one: 15, .two: 10], later: [.one: 30]))
+        wait { outcome == .completed }
+        guard case .finished(let last, _, _) = dispenser.activity,
+              case .dose(let ml, let given, let later) = last.purpose else { return XCTFail("Not a dose") }
+        XCTAssertEqual(try XCTUnwrap(ml[.one]), 15, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(given[.one]), 30, accuracy: 1e-9)
+        XCTAssertEqual(given[.two], 10)
+        XCTAssertTrue(later.isEmpty)
+        XCTAssertEqual(link.sent.filter { $0.first == 1 }.count, 3)
+    }
+
+    func testStopEndsTheWholeSplitDose() {
+        calibrateAll(20)
+        dispenser.dispense([.one: 60])
+        waitForRun()
+        dispenser.stop()
+        wait { outcome == .stopped }
+        pause()
+        XCTAssertEqual(link.sent.filter { $0.first == 1 }.count, 1)
+    }
+
+    func testSplitDoseWaitsWhenAppWasAway() {
+        dispenser.setCalibration(Calibration(mlPerSecond: 200), for: .one)
+        dispenser.dispense([.one: 40])
+        // The app is suspended, so it only hears of the end of the run long after.
+        let deliver = link.onStatus
+        link.onStatus = nil
+        RunLoop.main.run(until: Date().addingTimeInterval(5.5))
+        link.onStatus = deliver
+        dispenser.refresh()
+        XCTAssertEqual(outcome, .paused)
+        XCTAssertEqual(link.sent.filter { $0.first == 1 }.count, 1)
+    }
+
+    func testButtonOfSplitDoseDoesNothing() {
+        calibrateAll(1)
+        dispenser.drink.setWaterMl(5000)
+        XCTAssertNil(dispenser.doseProblem(for: mg))
+        XCTAssertEqual(dispenser.runs(for: mg), 2)
+        XCTAssertEqual(dispenser.wantedButtons[.one], 0)
+    }
+
+    // MARK: Doses from ppm
+
+    func testUsesPlanWithoutRounding() throws {
+        for (id, strength) in zip([mg, ca, hco3], [250.0, 250, 80]) {
+            var bottle = try XCTUnwrap(dispenser.bottle(id))
+            bottle.gramsPerLitre = strength
+            dispenser.save(bottle)
+        }
+        let stock = dispenser.bottles.map { WaterPlan.Stock(id: $0.id, salt: $0.salt!, gramsPerLiter: $0.gramsPerLitre!) }
+        let plan = WaterPlan(target: [.magnesium: 10, .calcium: 75, .chloride: 200], usesGypsum: true, ownGypsumGrams: 2)
+        let expected = plan.result(waterMl: 20_000, bottles: stock).ml
+        dispenser.select(dispenser.drinks[1].id)
+        XCTAssertTrue(dispenser.drink.use(plan, bottles: stock, waterMl: 20_000))
+        XCTAssertEqual(Set(dispenser.drink.bottles), [mg, ca])
+        for bottle in dispenser.drink.bottles {
+            XCTAssertEqual(dispenser.drink.scaledMl(of: bottle), try XCTUnwrap(expected[bottle]), accuracy: 1e-9)
+            XCTAssertLessThanOrEqual(dispenser.drink.ml(of: bottle), 20)
+        }
+        XCTAssertEqual(try XCTUnwrap(dispenser.drink.scaledGypsumGrams), 2, accuracy: 1e-9)
+        let saved = dispenser.drink
+        open()
+        XCTAssertEqual(dispenser.drink, saved)
+        XCTAssertEqual(dispenser.drink.waterPlan, plan)
+        XCTAssertFalse(dispenser.drink.use(WaterPlan(), bottles: stock, waterMl: 1000))
     }
 }

@@ -52,6 +52,8 @@ struct Bottle: Codable, Equatable, Identifiable {
     var salt: Salt?
     /// Nil until the user enters it.
     var gramsPerLitre: Double?
+    /// How the user entered the strength. `gramsPerLitre` is worked out from it.
+    var strength: Strength?
 
     /// The three that every pump held before bottles could be changed. The IDs are fixed, so
     /// drinks saved then still find them.
