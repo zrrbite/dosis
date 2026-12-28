@@ -20,6 +20,13 @@ struct DrinkView: View {
                         Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
                     }
                     WaterCard(editing: $editing)
+                    Button {
+                        editing = nil
+                        sheet = .waterPlan
+                    } label: {
+                        Label("Set doses from ppm", systemImage: "function")
+                    }
+                    .buttonStyle(BigButtonStyle(kind: .soft))
                     ForEach(Pump.allCases) { pump in
                         PumpCard(pump: pump, editing: $editing) { sheet = $0 }
                     }
@@ -50,6 +57,7 @@ struct DrinkView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .guide: PrimingGuideView()
+            case .waterPlan: WaterPlanView(dispenser: dispenser)
             case .prime(let pump):
                 NavigationStack { PrimeTubePage(pump: pump) }
                     .tint(Color.ink)
@@ -125,7 +133,7 @@ struct DrinkView: View {
     private var buttonsNote: String {
         if dispenser.buttonsAreUpToDate || dispenser.calibrations.isEmpty {
             return "Each button on Dosis gives its mineral's dose for \(literText(dispenser.drink.waterMl)) of this drink, "
-                + "also when the phone is away. Minerals that are off, or whose dose is out of range, do nothing."
+                + "also when the phone is away. Minerals that are off, or whose dose doesn't fit in one run, do nothing."
         }
         return dispenser.linkState == .connected ? "Updating the buttons on Dosis."
             : "The buttons on Dosis still give the earlier doses. They update when the phone connects."
@@ -200,7 +208,7 @@ struct LinkBadge: View {
 }
 
 enum PumpSheet: Identifiable, Hashable {
-    case guide, prime(Pump), calibrate(Pump)
+    case guide, waterPlan, prime(Pump), calibrate(Pump)
 
     var id: Self { self }
 }
@@ -351,11 +359,16 @@ struct PumpCard: View {
     private func note(_ problem: Dispenser.DoseProblem?) -> String? {
         switch problem {
         case .tooLarge(let most):
-            "Too much for one go. With this dose, Dosis can treat at most \(literText(most)) at a time."
+            "Too much to dispense. With this dose, Dosis can treat at most \(literText(most)) at a time."
         case .tooSmall(let least):
             "Too little to measure. With this dose, Dosis needs at least \(literText(least)) of water."
         case .notCalibrated: nil
-        case nil: dispenser.drink.scaledMl(of: pump) < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
+        case nil:
+            if dispenser.runs(for: pump) > 1 {
+                "Goes in as \(dispenser.runs(for: pump)) runs, one after another. The button on Dosis can't give this much."
+            } else {
+                dispenser.drink.scaledMl(of: pump) < Dose.lessAccurateBelow ? "Doses under 2 ml are less accurate." : nil
+            }
         }
     }
 

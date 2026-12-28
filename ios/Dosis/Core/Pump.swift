@@ -25,8 +25,9 @@ enum Pump: Int, CaseIterable, Identifiable, Codable {
 
 struct PumpRun: Equatable {
     enum Purpose: Equatable {
-        /// `ml` holds the dose of each pump that takes part.
-        case dose(ml: [Pump: Double])
+        /// `ml` holds what each pump gives in this run. A dose too big for one run is split:
+        /// `given` went in before this run, and `later` is still to come.
+        case dose(ml: [Pump: Double], given: [Pump: Double] = [:], later: [Pump: Double] = [:])
         /// Started with a button on the board.
         case button
         case fillTube
@@ -72,6 +73,11 @@ struct Calibration: Codable, Equatable {
         return low...max(low, high)
     }
 
+    /// How many runs a dose takes. The margin keeps a dose exactly at the limit in one run.
+    func runs(forMl ml: Double) -> Int {
+        max(1, Int((ml / doseRange.upperBound - 1e-6).rounded(.up)))
+    }
+
     func ml(afterMilliseconds ms: Int) -> Double {
         mlPerSecond * Double(ms) / 1000
     }
@@ -80,6 +86,8 @@ struct Calibration: Codable, Equatable {
 enum Dose {
     static let range = 0.5...20.0
     static let step = 0.1
+    /// A bigger dose is split into runs. The limit keeps a typing mistake from emptying a bottle.
+    static let mostRuns = 10
     /// Smaller doses are more affected by the pump starting and stopping.
     static let lessAccurateBelow = 2.0
 
