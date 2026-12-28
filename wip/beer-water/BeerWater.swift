@@ -20,21 +20,6 @@ enum Ion: String, CaseIterable, Codable, Identifiable {
 }
 
 extension Salt {
-    /// What one gram in one litre of water adds, in ppm. Worked out from the molar masses.
-    /// Potassium is left out, because brewing water calculators don't count it.
-    var ppmPerGram: [Ion: Double] {
-        switch self {
-        case .magnesiumSulfate: [.magnesium: 98.6, .sulfate: 389.7]
-        case .calciumChloride: [.calcium: 272.6, .chloride: 482.3]
-        case .calciumChlorideAnhydrous: [.calcium: 361.1, .chloride: 638.9]
-        case .sodiumBicarbonate: [.sodium: 273.7, .bicarbonate: 726.3]
-        case .calciumSulfate: [.calcium: 232.8, .sulfate: 557.9]
-        case .sodiumChloride: [.sodium: 393.4, .chloride: 606.6]
-        case .magnesiumChloride: [.magnesium: 119.6, .chloride: 348.8]
-        case .potassiumBicarbonate: [.bicarbonate: 609.5]
-        }
-    }
-
     /// Gypsum dissolves so poorly, about 2 g/L, that it can't be made into a concentrate.
     var canBeBottled: Bool { self != .calciumSulfate }
 }
