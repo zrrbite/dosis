@@ -21,8 +21,9 @@ BLOCKS = [
     ("Pump 1: magnesium (GPIO 25)", (15, 140), (265, 44), "pump1"),
     ("Pump 2: calcium (GPIO 26)", (15, 188), (265, 44), "pump2"),
     ("Pump 3: bicarbonate (GPIO 27)", (15, 236), (265, 44), "pump3"),
-    ("ESP32-DevKitC V4 sockets (hole 1 stays empty)", (285, 15), (120, 165), "esp32"),
-    ("Dispense buttons (GPIO 21, 19 and 18)", (285, 184), (120, 48), "buttons"),
+    ("ESP32-DevKitC V4 sockets (hole 1 stays empty)", (285, 15), (120, 78), "esp32"),
+    ("Dispense buttons (GPIO 21, 19 and 18)", (285, 96), (120, 46), "buttons"),
+    ("For sensors later: three signals and one analog input", (285, 145), (120, 92), "sensors"),
 ]
 
 
@@ -64,25 +65,29 @@ def draw():
         step = (bw - 8) / (len(parts) + (1 if flags else 0))
         for i, p in enumerate(parts):
             if block == "esp32":
-                x, y = [(310, 60), (365, 60), (365, 130)][i]
+                x, y = [(304, 57), (345, 57), (386, 57)][i]
             else:
                 x, y = bx + 4 + step * (i + 0.5), by + bh / 2 + 3
             if p["ref"] == "J9":  # its labels are on the right, so give them room
                 x -= 5
+            if block == "sensors":  # two rows: connector and MOSFETs, then resistors
+                top, n = i < 4, 4 if i < 4 else len(parts) - 4
+                x = bx + 4 + (bw - 8) / n * ((i if top else i - 4) + 0.5) - (6 if i == 0 else 0)
+                y = by + (27 if top else 70)
             x, y = round(x / 1.27) * 1.27, round(y / 1.27) * 1.27
             add_part(out, used, p, x, y)
         for net, k in flags:
             x, y = round((bx + bw - 14) / 1.27) * 1.27, round((by + 24 + 18 * k) / 1.27) * 1.27
             add_part(out, used, dict(ref=f"#FLG0{k + 1}", symbol="power:PWR_FLAG", value="PWR_FLAG", footprint="",
                                      pins=[net], fitted=True), x, y)
-    notes = ("Dosis controller, revision 2. Not built or tested yet.\\n"
+    notes = ("Dosis controller, revision 5. Not built or tested yet.\\n"
              "U1 can be a TSR 1-2450, or an LM2596 module set to 5 V and wired to the same three holes.\\n"
              "J8 repeats J7 for lookalike ESP32 boards with narrower rows. Fit only one of them.")
-    out.append(f'(text "{notes}" (at 287 245 0) {text_effects(1.6, "left bottom")} (uuid {uid("notes")}))')
+    out.append(f'(text "{notes}" (at 287 250 0) {text_effects(1.6, "left bottom")} (uuid {uid("notes")}))')
     symbols = "\n".join(used.values())
     with open(NAME + ".kicad_sch", "w") as f:
         f.write(f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {uid("sheet")})\n(paper "A3")\n'
-                f'(title_block (title "Dosis pump controller") (date "2026-12-28") (rev "2"))\n'
+                f'(title_block (title "Dosis pump controller") (date "2026-12-28") (rev "5"))\n'
                 f'(lib_symbols\n{symbols}\n)\n' + "\n".join(out) +
                 '\n(sheet_instances (path "/" (page "1")))\n)\n')
 

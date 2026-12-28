@@ -18,7 +18,24 @@ This is a computer model, with the outside parts spread out so the wires are eas
 - **Pumps:** one MOSFET per pump, on GPIO 25, 26 and 27 as the controller program expects. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
 - **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't.
 - **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
+- **Sensors later:** a 7-pin `SENSORS` connector, so a flow meter per pump can be added without a new board. The controller program does not read it yet. Calibration is done by hand.
 - **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A, and a diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
+
+## The sensor connector
+
+| Pin | Goes to | Use |
+|---|---|---|
+| `5V` | about 4.7 V, after a diode | supply for the sensors |
+| `GND` | ground | shared by all sensors |
+| `S1`, `S2`, `S3` | GPIO 33, 32 and 23 | on-off signals of 3.3 V or 5 V, such as pulses from a flow meter |
+| `3V3` | the ESP32's 3.3 V | supply for 3.3 V sensors, and the level the signals are held at |
+| `A` | GPIO 36, analog | a voltage from 0 to 5 V, halved on the way |
+
+- Three flow meters share `5V` and `GND` and use one signal pin each.
+- A MOSFET per signal pin keeps 5 V away from the ESP32. The pins also work outwards, so an HX711 scale amplifier could use `S1` for data and `S2` for its clock, with 3.3 V as its supply. The clock must run slowly, with about 20 µs per step.
+- A TDS module with a voltage output could use `A`.
+- Choose flow meters for the pumps' real flow. The common YF-S401 is [rated from 0.3 litres a minute](https://www.tinytronics.nl/shop/en/sensors/liquid/yf-s401-water-flow-sensor), and small pumps like these are usually listed at up to 0.1.
+- The parts for this are Q4 to Q6, R17 to R24, C10 and J10. The board works without them, but they sit under the ESP32 and Q4 to Q6 are tiny, so they are easiest to solder with the rest.
 
 ## Order list
 
@@ -31,19 +48,19 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [ESP32-DevKitC V4](https://ebits.dk/en/products/esp32-devkitc-v4) | 1 | 65 kr |
 | [LM2596 step-down module](https://ebits.dk/en/products/dc-dc-step-down-konverter) | 1 | 23 kr |
 
-### Electrokit, about 366 SEK (249 kr)
+### Electrokit, about 368 SEK (250 kr)
 
 | Part | On the board | Buy | Price, SEK |
 |---|---|---|---|
-| [AO3400A MOSFET](https://www.electrokit.com/ao3400a-sot-23-n-ch-30v-5.7a-logic-level) | Q1 to Q3 | 15 | 12 |
+| [AO3400A MOSFET](https://www.electrokit.com/ao3400a-sot-23-n-ch-30v-5.7a-logic-level) | Q1 to Q6 | 15 | 12 |
 | [1N5819 diode](https://www.electrokit.com/en/1n5819-do-41-40v-1a) | D2 to D6 | 6 | 7.50 |
 | [1N5822 diode](https://www.electrokit.com/en/1n5822-do-201-40v-3a) | D1 | 1 | 1.90 |
 | [RXEF110 resettable fuse](https://www.electrokit.com/en/ptc-sakring-72v-1.1a-aterstallningsbar) | F1 | 1 | 7.50 |
 | [470 µF 25 V capacitor](https://www.electrokit.com/en/el.lyt-470uf-25v-85c-10x16mm) | C1 | 1 | 1.20 |
 | [100 µF 25 V capacitor](https://www.electrokit.com/en/el.lyt-100uf-25v-105c-6.3x11mm) | C2 | 1 | 3.50 |
-| [100 nF capacitor](https://www.electrokit.com/en/keramisk-mlcc-100nf-50v-x7r-5mm) | C3 to C9 | 7 | 25.20 |
+| [100 nF capacitor](https://www.electrokit.com/en/keramisk-mlcc-100nf-50v-x7r-5mm) | C3 to C10 | 8 | 28.80 |
 | [Red 3 mm LED](https://www.electrokit.com/en/led-3mm-rod-diffus-1300mcd) | D7 to D9 | 3 | 4.50 |
-| [10 kΩ resistor](https://www.electrokit.com/en/motstand-kolfilm-0.25w-10kohm-10k) | R1 to R7, R11 to R16 | 20 | 20 |
+| [10 kΩ resistor](https://www.electrokit.com/en/motstand-kolfilm-0.25w-10kohm-10k) | R1 to R7, R11 to R24 | 25 | 15 |
 | [220 Ω resistor](https://www.electrokit.com/en/motstand-metallfilm-0.125w-1220ohm-220r) | R8 to R10 | 10 | 10 |
 | [Socket strip, 20 holes](https://www.electrokit.com/en/hylslist-2.54mm-1x20p) | J6, J7 | 2 | 32 |
 | [2-way screw terminal, 5 mm](https://www.electrokit.com/en/skruvplint-5mm-2-pol) | J2 to J5 | 4 | 19.20 |
@@ -51,6 +68,7 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [Red off-on push button, 12 mm](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-on-rod) | stop button | 1 | 19 |
 | Push buttons that spring back, 12 mm: [green](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongron), [yellow](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongul) and [blue](https://www.electrokit.com/en/push-buttons/), article 41032455 | dispense buttons | 1 of each | 57 |
 | [4-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x4p) | J9 | 1 | 1.50 |
+| [8-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x8p), snap off one pin | J10 | 1 | 3.50 |
 | [12 V 1.5 A power supply](https://www.electrokit.com/en/batterieliminator-12vdc-1.5a) | | 1 | 129 |
 
 Buy both DC jacks, because I could not find their dimensions. The board needs the common type with three flat legs. If neither fits, solder wires from a jack to the same holes.
@@ -73,7 +91,7 @@ Both are estimates, not quotes. AISLER's comes from its [price formula](https://
 | | This board | [Ready-made MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) |
 |---|---|---|
 | Parts, without pumps and shop shipping | about 555 kr | about 390 kr, plus wire |
-| Soldering | about 140 joints, three of the parts tiny | far fewer, mostly screw terminals |
+| Soldering | about 175 joints, six of the parts tiny | far fewer, mostly screw terminals |
 | Wiring | pumps, buttons and 5 V module | also loose wires between all the boards |
 | ESP32 sees the stop button | built in | needs a few extra resistors |
 | Dispense buttons | filtered against noise from the pump wires | straight to the ESP32's pins, unfiltered |
@@ -81,7 +99,7 @@ Both are estimates, not quotes. AISLER's comes from its [price formula](https://
 ## Putting it together
 
 1. Set the LM2596 module to 5.0 V with a multimeter **before** connecting it. Too much voltage destroys the ESP32.
-2. Solder the three small MOSFETs first, then the low parts, then the tall ones. R14 to R16 and C7 to C9 sit under the ESP32, so press them close to the board. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
+2. Solder the six small MOSFETs first, then the low parts, then the tall ones. R14 to R24 and C7 to C10 sit under the ESP32, so press them close to the board. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
 3. Wire the module to the three holes at `U1`: IN+ to `12 V in`, OUT+ to `5 V`, and both minus sides to the middle hole. A [TRACO TSR 1-2450](https://www.elextra.dk/p/dc-dc-converter-65-36vdc-ind-til-5vdc-ud-1a-sip3/H43411) (109 kr) fits straight into the holes instead.
 4. Push the ESP32 in with USB at the edge of the board. The sockets have one hole more than the ESP32 has pins. The spare hole is at the antenna end.
 5. If your ESP32 is narrower, put the upper socket in the inner row of holes. Those boards vary, so check that the pin names match first.
