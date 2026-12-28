@@ -76,9 +76,24 @@ Also needed, not priced:
 - **Diodes:** one 1N5819 across each pump, striped end to +12 V, unless the MOSFET board already has them.
 - **Stop button:** a latching, normally closed push button in the 12 V line to the pumps.
 - **Wiring:** prototype board, pin headers and hook-up wire.
-- **Tubing:** food-grade silicone or BPT in the size the pump uses. Neither the pumps on hand nor the BerryBase pump has a confirmed food-safe tube.
 - **Bottles:** three 250 ml lab bottles, about 70 mm across.
 - **Stand:** about 512 g of PETG, M3 screws and nuts, and 2.5 mm zip ties. See [`hardware/stand`](hardware/stand/README.md). Measure the pumps before printing their plates.
+
+### Tubing
+
+The pumps on hand are [this 12 V dosing pump](https://bitbyg.dk/shop/12v-peristaltic-doserings-pumpe/), listed at 20 to 60 ml/min and 80 mA. Its own tube is 2.5 x 4.7 mm.
+
+| Part | Quantity | Price | Shop |
+|---|---|---|---|
+| Silicone tube, 2 x 4 mm, listed as FDA compliant, article 707110020001 | 25 m roll | 77.68 kr | [ESSKA](https://www.esska-dk.com/shop/Silikonslange-transluscent-ikke-talkumbehandlet-til-fodevarer-ifolge-FDA-indvendig-%C3%98-1-til-25-mm-vaegtykkelse-1-til-4-mm-temperatur-60degC-til+250degC-pris-pr-rulle--707120010001-6990) |
+| Straight 3 mm hose connector, article 977213841000 | 6 | about 13 kr | [ESSKA](https://www.esska-dk.com/shop/Lige-slangekoblinger-%C3%98-3-mm-til-25-mm--97721384xxxx-7860) |
+| Shipping | 1 | 120 kr | |
+| **Total** | | **about 210 kr** | |
+
+- This is not in the totals above. The stand model uses about 2.1 m of tube, so 3 m is enough, but this food-grade tube only comes on a 25 m roll. The tube price was last seen in October 2026.
+- The connectors are only needed if the pumps have loose tube ends instead of barbs. The shop does not say whether they are food approved.
+- The 2 mm tube has to stretch onto the barbs. That should hold it tight, but the fit has not been tried.
+- **The tube inside the pump also touches the minerals.** The shop does not say what it is made of. Ask before using the pump for drinks.
 
 ### Is a cheap pump accurate enough?
 
