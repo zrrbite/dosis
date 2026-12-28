@@ -251,7 +251,8 @@ struct WaterCard: View {
     }
 
     private func field(_ label: String, _ liters: Binding<Double>, _ field: Field) -> some View {
-        TextField(label, value: liters, format: .number.precision(.fractionLength(0...3)))
+        // The placeholder sets the least width, so it is short.
+        TextField("0", value: liters, format: .number.precision(.fractionLength(0...3)))
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.trailing)
             .focused(editing, equals: field)
