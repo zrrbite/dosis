@@ -58,7 +58,7 @@ struct CalibrationView: View {
                         }
                     }
                     if let problem {
-                        Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Color.stopRed)
+                        Text(problem).font(.subheadline.weight(.semibold)).foregroundStyle(Color.warning)
                     }
                     Button("Save") {
                         guard let result else { return }
@@ -137,6 +137,6 @@ struct CalibrationView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
     }
 }

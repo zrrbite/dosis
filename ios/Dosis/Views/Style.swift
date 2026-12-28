@@ -1,23 +1,27 @@
 import SwiftUI
 
-/// Colours from prototype/index.html.
+/// The app is always dark (UIUserInterfaceStyle in the project). The pump colours are those of
+/// prototype/index.html, with the indigo lightened to show on a dark background.
 extension Color {
     init(hex: UInt32) {
         self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 
-    static let ground = Color(hex: 0xEAF0F2)
-    static let ink = Color(hex: 0x12212B)
-    static let quietInk = Color(hex: 0x40525D)
-    static let track = Color(hex: 0xDCE5E9)
-    static let softButton = Color(hex: 0xEEF2F4)
+    static let ground = Color(hex: 0x0E161B)
+    static let card = Color(hex: 0x1A252C)
+    static let ink = Color(hex: 0xEAF0F2)
+    static let quietInk = Color(hex: 0xA9B8C0)
+    static let track = Color(hex: 0x2F3E47)
+    static let softButton = Color(hex: 0x2A3840)
     static let stopRed = Color(hex: 0xC4281C)
+    /// For text, where stopRed is too dark to read.
+    static let warning = Color(hex: 0xFF8A7A)
 }
 
 extension Pump {
     var color: Color {
         switch self {
-        case .magnesium: Color(hex: 0x2B3A8C)
+        case .magnesium: Color(hex: 0x7C8CF0)
         case .calcium: Color(hex: 0xE8772E)
         case .bicarbonate: Color(hex: 0x67B9BD)
         }
@@ -41,7 +45,11 @@ struct BigButtonStyle: ButtonStyle {
 
     private var foreground: Color {
         if !isEnabled { return .quietInk }
-        return kind == .soft ? .ink : .white
+        switch kind {
+        case .primary: return .ground
+        case .soft: return .ink
+        case .stop: return .white
+        }
     }
 
     private var background: Color {

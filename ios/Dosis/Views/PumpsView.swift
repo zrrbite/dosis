@@ -140,7 +140,7 @@ struct PumpCard: View {
             }
         }
         .padding(16)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18))
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var isCalibrated: Bool { dispenser.calibrations[pump] != nil }
