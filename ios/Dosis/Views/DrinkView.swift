@@ -48,7 +48,11 @@ struct DrinkView: View {
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .fillTube(let pump): FillTubeView(pump: pump)
+            case .guide: PrimingGuideView()
+            case .prime(let pump):
+                NavigationStack { PrimeTubePage(pump: pump) }
+                    .tint(Color.ink)
+                    .interactiveDismissDisabled(dispenser.isRunning)
             case .calibrate(let pump): CalibrationView(pump: pump)
             }
         }
@@ -98,13 +102,21 @@ struct DrinkView: View {
     }
 
     private var dispenseButton: some View {
-        Button(dispenser.drink.pumps.isEmpty ? "Choose a mineral" : "Dispense \(mlText(dispenser.drink.totalMl))") {
-            dispenser.dispenseDrink()
+        VStack(spacing: 2) {
+            Button { sheet = .guide } label: {
+                Label("Any air in the tubes? Prime them first", systemImage: "info.circle")
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .foregroundStyle(Color.quietInk)
+            Button(dispenser.drink.pumps.isEmpty ? "Choose a mineral" : "Dispense \(mlText(dispenser.drink.totalMl))") {
+                dispenser.dispenseDrink()
+            }
+            .buttonStyle(BigButtonStyle())
+            .disabled(!dispenser.canStart || !dispenser.drinkIsReady)
         }
-        .buttonStyle(BigButtonStyle())
-        .disabled(!dispenser.canStart || !dispenser.drinkIsReady)
         .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.bottom, 10)
         .background(Color.ground)
     }
 
@@ -134,7 +146,7 @@ struct DrinkView: View {
         if naming == .rename { dispenser.drink.name = name } else { dispenser.addDrink(named: name) }
     }
 
-    /// Filling a tube and calibrating show their own progress.
+    /// Priming a tube and calibrating show their own progress.
     private var showsRun: Binding<Bool> {
         Binding(get: {
             switch dispenser.activity {
@@ -185,7 +197,7 @@ struct LinkBadge: View {
 }
 
 enum PumpSheet: Identifiable, Hashable {
-    case fillTube(Pump), calibrate(Pump)
+    case guide, prime(Pump), calibrate(Pump)
 
     var id: Self { self }
 }
@@ -242,7 +254,7 @@ struct PumpCard: View {
                 Button("Dispense only this") { dispenser.dispense([pump: ml]) }
                     .disabled(!dispenser.canStart || editing.wrappedValue != nil || dispenser.milliseconds(ml, for: pump) == nil)
                 Spacer()
-                Button("Fill tube") { open(.fillTube(pump)) }
+                Button("Prime tube") { open(.prime(pump)) }
                 Spacer()
                 Button("Calibrate") { open(.calibrate(pump)) }
             }
