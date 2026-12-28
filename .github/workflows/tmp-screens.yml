@@ -1,0 +1,40 @@
+name: Temporary screenshots
+on: { push: { branches: [claude/project-thread-cgdnpi] } }
+permissions: { contents: write }
+jobs:
+  screens:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'P'
+          p='ios/Dosis/Views/DrinkView.swift'; s=open(p).read()
+          s=s.replace('.sheet(item: $sheet)','''.onAppear {
+              for p in Pump.allCases { dispenser.setCalibration(Calibration(mlPerSecond: 0.8), for: p) }
+              for (b, g) in zip(Bottle.originals, [250.0, 14.7, 16.8]) { var b = b; b.gramsPerLitre = g; dispenser.save(b) }
+              let stock = dispenser.bottles.map { WaterPlan.Stock(id: $0.id, salt: $0.salt!, gramsPerLiter: $0.gramsPerLitre!) }
+              let plan = WaterPlan(target: [.magnesium: 20, .calcium: 10, .bicarbonate: 50], leftOut: [Bottle.calcium.id])
+              if ProcessInfo.processInfo.environment["SHOT"] != "main" { _ = dispenser.drink.use(plan, bottles: stock.filter { $0.id != Bottle.calcium.id }, waterMl: 500) }
+              DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if ProcessInfo.processInfo.environment["SHOT"] != "main" { sheet = .waterPlan } }
+          }
+          .sheet(item: $sheet)''',1); open(p,'w').write(s)
+          p='ios/Dosis/Views/WaterPlanView.swift'; s=open(p).read()
+          s=s.replace('                    water\n                    levels\n','                    levels\n',1).replace('                    levels\n                    doses\n','                    if ProcessInfo.processInfo.environment["SHOT"] != "doses" { levels }\n                    doses\n',1); open(p,'w').write(s)
+          P
+          xcodebuild -project ios/Dosis.xcodeproj -scheme Dosis -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > log 2>&1 || { grep error: log; exit 1; }
+          ID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID
+          xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
+          mkdir out
+          for s in main doses levels; do
+            SIMCTL_CHILD_SHOT=$s xcrun simctl launch --terminate-running-process $ID com.zrrbite.dosis
+            sleep 8
+            xcrun simctl io $ID screenshot out/$s.png
+          done
+      - run: |
+          git checkout -q ios
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv out tmp-screens && git add tmp-screens
+          git commit -qm "Temporary screenshots [skip ci]"
+          git pull -q --rebase && git push -q
