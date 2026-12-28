@@ -64,17 +64,19 @@ With a free Apple account the app stops opening after [7 days](https://developer
 
 To try the app without hardware, run it in the iOS Simulator. It uses simulated pumps there.
 
-## Filling a tube
+## Priming the tubes
 
-Air in the tube makes the dose too small. Fill the tube before calibrating, after changing a bottle, and whenever you see air in it:
+A primed tube is full of solution, with no air in it. Air takes the place of solution, so the dose comes out too small. Check for air before the first use, after changing or refilling a bottle, when Dosis has not been used for some days, and whenever you see a bubble. The app has this guide too, just above the Dispense button.
+
+To prime a tube:
 
 1. Put both ends of the tube in the bottle, so nothing is wasted.
-2. Press "Fill tube" for that mineral in the app and run the pump until no bubbles are left. It stops by itself after 30 seconds, and you can run it again.
+2. Press "Prime tube" for that mineral in the app and run the pump until no bubbles are left. It stops by itself after 30 seconds, and you can run it again.
 3. Wipe the tip and put it back over the glass.
 
 ## Calibration
 
-Calibration is done by hand, with a kitchen scale that shows 0.1 g or better. The app starts with filling the tube. It then runs the pump five times for 5 seconds into one cup, and you enter the total weight:
+Calibration is done by hand, with a kitchen scale that shows 0.1 g or better. The app starts with priming the tube. It then runs the pump five times for 5 seconds into one cup, and you enter the total weight:
 
 ```
 ml per second = total grams / 1.01 / (runs × 5)

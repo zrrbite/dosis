@@ -16,7 +16,7 @@ struct CalibrationView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    step("1. Fill the tube", "Air in the tube would make every dose too small.") {
+                    step("1. Prime the tube", "Air in the tube would make every dose too small.") {
                         FillTubeStep(pump: pump)
                     }
                     step("2. Run it \(suggestedRuns) times",

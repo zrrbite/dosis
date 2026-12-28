@@ -13,13 +13,31 @@ final class DosisCoreTests: XCTestCase {
         open()
     }
 
-    private func open() {
+    private func open(confirmTimeout: TimeInterval = 10) {
         link = SimulatedLink()
-        dispenser = Dispenser(link: link, store: store, confirmTimeout: 0.2, buttonDelay: 0.05)
+        dispenser = Dispenser(link: link, store: store, confirmTimeout: confirmTimeout, buttonDelay: 0.05)
     }
 
-    private func spin(_ seconds: TimeInterval) {
-        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    /// Waits for a result rather than a fixed time, because build servers can be slow.
+    private func wait(line: UInt = #line, until condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(20)
+        while !condition() {
+            guard Date() < deadline else { return XCTFail("Timed out", line: line) }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+    }
+
+    /// Only for checking that nothing happens.
+    private func pause() {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    }
+
+    private func waitForButtons() {
+        wait { dispenser.buttonsAreUpToDate }
+    }
+
+    private func waitForRun(_ pump: Pump = .magnesium) {
+        wait { (elapsed?[pump] ?? 0) > 0 }
     }
 
     private func calibrateAll(_ mlPerSecond: Double = 20) {
@@ -121,10 +139,11 @@ final class DosisCoreTests: XCTestCase {
     func testDrinkRunsItsPumpsOneAfterAnother() {
         calibrateAll()
         dispenser.dispenseDrink()
-        spin(0.15)
-        XCTAssertGreaterThan(elapsed?[.magnesium] ?? 0, 0)
+        waitForRun(.magnesium)
         XCTAssertEqual(elapsed?[.bicarbonate], 0)
-        spin(0.6)
+        waitForRun(.bicarbonate)
+        XCTAssertEqual(elapsed?[.magnesium], 250)
+        wait { !dispenser.isRunning }
         XCTAssertEqual(outcome, .completed)
         XCTAssertEqual(elapsed, PumpTimes([.magnesium: 250, .bicarbonate: 250]))
     }
@@ -148,16 +167,16 @@ final class DosisCoreTests: XCTestCase {
 
     func testStopReportsTimeRun() {
         dispenser.calibrationRun(.magnesium)
-        spin(0.3)
+        waitForRun()
         dispenser.stop()
         XCTAssertEqual(outcome, .stopped)
-        XCTAssertGreaterThan(elapsed?[.magnesium] ?? 0, 200)
-        XCTAssertLessThan(elapsed?[.magnesium] ?? 0, 1500)
+        XCTAssertGreaterThan(elapsed?[.magnesium] ?? 0, 0)
+        XCTAssertLessThan(elapsed?[.magnesium] ?? 0, 5000)
     }
 
     func testLostConnectionReportsWhatRanAfterReconnecting() {
         dispenser.calibrationRun(.magnesium)
-        spin(0.1)
+        waitForRun()
         offline {
             XCTAssertTrue(dispenser.isRunning)
             XCTAssertFalse(dispenser.canStart)
@@ -167,15 +186,16 @@ final class DosisCoreTests: XCTestCase {
 
     func testControllerRestartIsReportedAsUnknown() {
         dispenser.calibrationRun(.magnesium)
-        spin(0.1)
+        waitForRun()
         offline { link.restart() }
         XCTAssertEqual(outcome, .unknown)
     }
 
     func testUnconfirmedRunIsStopped() {
+        open(confirmTimeout: 0.1)
         link.onStatus = nil
         dispenser.calibrationRun(.magnesium)
-        spin(0.4)
+        wait { !dispenser.isRunning }
         XCTAssertEqual(outcome, .unknown)
         XCTAssertEqual(link.sent.last, PumpProtocol.stop)
     }
@@ -189,7 +209,7 @@ final class DosisCoreTests: XCTestCase {
 
     func testStopButtonEndsTheRunAndBlocksNewOnes() {
         dispenser.calibrationRun(.magnesium)
-        spin(0.1)
+        waitForRun()
         link.setPowered(false)
         XCTAssertEqual(outcome, .noPower)
         dispenser.dismiss()
@@ -203,23 +223,23 @@ final class DosisCoreTests: XCTestCase {
 
     func testButtonsFollowTheSelectedDrink() {
         calibrateAll(1)
-        spin(0.1)
+        waitForButtons()
         XCTAssertEqual(link.buttons, PumpTimes([.magnesium: 5000, .bicarbonate: 5000]))
         XCTAssertTrue(dispenser.buttonsAreUpToDate)
         dispenser.select(dispenser.drinks[1].id)
         XCTAssertFalse(dispenser.buttonsAreUpToDate)
         for ml in [5.1, 5.2, 5.3] { dispenser.drink.setMl(ml, of: .calcium) }
-        spin(0.1)
+        waitForButtons()
         XCTAssertEqual(link.buttons, PumpTimes([.magnesium: 5000, .calcium: 5300, .bicarbonate: 5000]))
         XCTAssertEqual(link.sent.count, 2)
     }
 
     func testChangesMadeOfflineReachTheButtonsOnReconnecting() {
         calibrateAll(1)
-        spin(0.1)
+        waitForButtons()
         link.disconnect()
         dispenser.drink.setMl(8, of: .magnesium)
-        spin(0.1)
+        pause()
         XCTAssertEqual(link.buttons[.magnesium], 5000)
         XCTAssertFalse(dispenser.buttonsAreUpToDate)
         link.connect()
@@ -233,18 +253,18 @@ final class DosisCoreTests: XCTestCase {
         link.disconnect()
         link.connect()
         dispenser.drink.setMl(8, of: .magnesium)
-        spin(0.1)
+        pause()
         XCTAssertEqual(link.buttons, stored)
     }
 
     func testButtonRunShowsInTheAppAndClearsItself() {
         calibrateAll()
-        spin(0.1)
+        waitForButtons()
         link.pressButton(.bicarbonate)
         guard case .running(let run, _, _) = dispenser.activity else { return XCTFail("\(dispenser.activity)") }
         XCTAssertEqual(run.purpose, .button)
         XCTAssertFalse(dispenser.canStart)
-        spin(0.4)
+        wait { !dispenser.isRunning }
         XCTAssertEqual(dispenser.activity, .idle)
         link.pressButton(.calcium)
         XCTAssertEqual(dispenser.activity, .idle)
@@ -252,9 +272,9 @@ final class DosisCoreTests: XCTestCase {
 
     func testButtonRunContinuesWithoutThePhone() {
         calibrateAll(1)
-        spin(0.1)
+        waitForButtons()
         link.pressButton(.magnesium)
-        offline { spin(0.1) }
+        offline { pause() }
         XCTAssertTrue(dispenser.isRunning)
         dispenser.stop()
         XCTAssertEqual(dispenser.activity, .idle)
@@ -262,15 +282,15 @@ final class DosisCoreTests: XCTestCase {
 
     func testRunThatLosesToAButtonPressIsNotStarted() {
         calibrateAll(1)
-        spin(0.1)
+        waitForButtons()
         let deliver = link.onStatus
         link.onStatus = nil
         link.pressButton(.magnesium)
         link.onStatus = deliver
         dispenser.dispenseDrink()
-        spin(0.1)
+        wait { !dispenser.isRunning }
         XCTAssertEqual(outcome, .notStarted)
-        spin(0.3)
+        pause()
         XCTAssertNotEqual(link.sent.last, PumpProtocol.stop)
     }
 }
