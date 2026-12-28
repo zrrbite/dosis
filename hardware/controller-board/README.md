@@ -4,6 +4,10 @@ One board that holds the ESP32, switches the three pumps and takes the 12 V supp
 
 **Not built or tested yet.** KiCad's design rule check finds no electrical faults, and the drawing and the board agree on every connection. That does not prove the circuit works.
 
+![The board with its parts, and everything that is wired to it](wired-up.png)
+
+This is a computer model, with the outside parts spread out so the wires are easy to follow. Below is the empty board.
+
 ![The empty board, from above](fabrication/board-top.png)
 
 - [Circuit drawing](fabrication/schematic.pdf)
@@ -12,7 +16,8 @@ One board that holds the ESP32, switches the three pumps and takes the 12 V supp
 ## What it does
 
 - **Pumps:** one MOSFET per pump, on GPIO 25, 26 and 27 as the controller program expects. The pumps stay off while the ESP32 starts. A light per pump shows when it is on, so the board can be tested before any pump is connected.
-- **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't. The controller program does not use this yet.
+- **Stop button:** cuts the 12 V to all pumps. GPIO 34 reads high while the pumps have power and low when they don't.
+- **Dispense buttons:** one per pump, on wires so they can sit in the top of the electronics box. They connect GPIO 21 (magnesium), 19 (calcium) and 18 (bicarbonate) to ground when pressed.
 - **Power:** 12 V, centre positive. A resettable fuse holds 1.1 A, and a diode protects against a reversed plug. Another diode stops USB power from reaching the pumps.
 
 ## Order list
@@ -26,7 +31,7 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [ESP32-DevKitC V4](https://ebits.dk/en/products/esp32-devkitc-v4) | 1 | 65 kr |
 | [LM2596 step-down module](https://ebits.dk/en/products/dc-dc-step-down-konverter) | 1 | 23 kr |
 
-### Electrokit, about 297 SEK (200 kr)
+### Electrokit, about 366 SEK (249 kr)
 
 | Part | On the board | Buy | Price, SEK |
 |---|---|---|---|
@@ -36,19 +41,23 @@ Nothing has been ordered. Prices include VAT, except that eBits does not say. Sh
 | [RXEF110 resettable fuse](https://www.electrokit.com/en/ptc-sakring-72v-1.1a-aterstallningsbar) | F1 | 1 | 7.50 |
 | [470 µF 25 V capacitor](https://www.electrokit.com/en/el.lyt-470uf-25v-85c-10x16mm) | C1 | 1 | 1.20 |
 | [100 µF 25 V capacitor](https://www.electrokit.com/en/el.lyt-100uf-25v-105c-6.3x11mm) | C2 | 1 | 3.50 |
-| [100 nF capacitor](https://www.electrokit.com/en/keramisk-mlcc-100nf-50v-x7r-5mm) | C3 to C6 | 4 | 14.40 |
+| [100 nF capacitor](https://www.electrokit.com/en/keramisk-mlcc-100nf-50v-x7r-5mm) | C3 to C9 | 7 | 25.20 |
 | [Red 3 mm LED](https://www.electrokit.com/en/led-3mm-rod-diffus-1300mcd) | D7 to D9 | 3 | 4.50 |
-| [10 kΩ resistor](https://www.electrokit.com/en/motstand-kolfilm-0.25w-10kohm-10k) | R1 to R7, R11 to R13 | 20 | 20 |
+| [10 kΩ resistor](https://www.electrokit.com/en/motstand-kolfilm-0.25w-10kohm-10k) | R1 to R7, R11 to R16 | 20 | 20 |
 | [220 Ω resistor](https://www.electrokit.com/en/motstand-metallfilm-0.125w-1220ohm-220r) | R8 to R10 | 10 | 10 |
 | [Socket strip, 20 holes](https://www.electrokit.com/en/hylslist-2.54mm-1x20p) | J6, J7 | 2 | 32 |
 | [2-way screw terminal, 5 mm](https://www.electrokit.com/en/skruvplint-5mm-2-pol) | J2 to J5 | 4 | 19.20 |
 | DC jacks for circuit boards, articles [41002168 and 41013585](https://www.electrokit.com/en/dc-1/) | J1 | 1 of each | 15 |
 | [Red off-on push button, 12 mm](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-on-rod) | stop button | 1 | 19 |
+| Push buttons that spring back, 12 mm: [green](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongron), [yellow](https://www.electrokit.com/en/tryckknapp-12.2mm-1-pol-off-ongul) and [blue](https://www.electrokit.com/en/push-buttons/), article 41032455 | dispense buttons | 1 of each | 57 |
+| [4-pin header, 2.54 mm](https://www.electrokit.com/stiftlist-2.54mm-1x4p) | J9 | 1 | 1.50 |
 | [12 V 1.5 A power supply](https://www.electrokit.com/en/batterieliminator-12vdc-1.5a) | | 1 | 129 |
 
 Buy both DC jacks, because I could not find their dimensions. The board needs the common type with three flat legs. If neither fits, solder wires from a jack to the same holes.
 
 The shop does not say outright that the button latches. It must stay in when pressed. Pressed in means the pumps can run; press again to stop them.
+
+The dispense buttons need thin wire. Ready-made [jumper wires with sockets](https://www.electrokit.com/en/labbsladd-40-pin-30cm-hona/hona) (55 SEK, 30 cm) push onto the header. To save that, leave the header out and solder any thin wire into its four holes. The black version of these buttons was out of stock when I looked.
 
 ### The bare boards
 
@@ -63,19 +72,21 @@ Both are estimates, not quotes. AISLER's comes from its [price formula](https://
 
 | | This board | [Ready-made MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) |
 |---|---|---|
-| Parts, without pumps and shop shipping | about 510 kr | about 350 kr, plus wire |
-| Soldering | about 120 joints, three of the parts tiny | far fewer, mostly screw terminals |
-| Wiring | pumps, stop button and 5 V module | also loose wires between all the boards |
+| Parts, without pumps and shop shipping | about 555 kr | about 390 kr, plus wire |
+| Soldering | about 140 joints, three of the parts tiny | far fewer, mostly screw terminals |
+| Wiring | pumps, buttons and 5 V module | also loose wires between all the boards |
 | ESP32 sees the stop button | built in | needs a few extra resistors |
+| Dispense buttons | filtered against noise from the pump wires | straight to the ESP32's pins, unfiltered |
 
 ## Putting it together
 
 1. Set the LM2596 module to 5.0 V with a multimeter **before** connecting it. Too much voltage destroys the ESP32.
-2. Solder the three small MOSFETs first, then the low parts, then the tall ones. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
+2. Solder the three small MOSFETs first, then the low parts, then the tall ones. R14 to R16 and C7 to C9 sit under the ESP32, so press them close to the board. The striped end of a diode goes to the square hole. The long leg of a capacitor goes to `+`. The short leg of an LED goes to the square hole.
 3. Wire the module to the three holes at `U1`: IN+ to `12 V in`, OUT+ to `5 V`, and both minus sides to the middle hole. A [TRACO TSR 1-2450](https://www.elextra.dk/p/dc-dc-converter-65-36vdc-ind-til-5vdc-ud-1a-sip3/H43411) (109 kr) fits straight into the holes instead.
 4. Push the ESP32 in with USB at the edge of the board. The sockets have one hole more than the ESP32 has pins. The spare hole is at the antenna end.
 5. If your ESP32 is narrower, put the upper socket in the inner row of holes. Those boards vary, so check that the pin names match first.
-6. Test without pumps. Put a wire across `STOP` or connect the button and press it in, connect 12 V, and check for 5 V. Then run each pump from the app and watch its light.
+6. Dispense buttons: one leg of each goes to `1`, `2` or `3` at `BUTTONS`. Join the other three legs and take them to `GND`. Mixing them up harms nothing.
+7. Test without pumps. Put a wire across `STOP` or connect the button and press it in, connect 12 V, and check for 5 V. Then run each pump from the app and watch its light. A bench supply set to 12 V works for this too, through a lead with a 5.5/2.1 mm plug, plus in the centre.
 
 ## Changing it
 

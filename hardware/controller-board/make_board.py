@@ -171,7 +171,7 @@ def label(board, fp, p):
     for item in list(fp.GraphicalItems()):  # the band already marks the cathode
         if isinstance(item, pcbnew.FP_TEXT) and item.GetText() == "K":
             fp.Delete(item)
-    if p["ref"] in ("C3", "C4", "C5", "C6"):
+    if p["ref"] in ("C3", "C4", "C5", "C6", "C7", "C8", "C9"):
         text(board, p["ref"], x, y, 0.8, 90 if upright else 0)
     elif kind == "R" or p["ref"] == "D1":
         text(board, value if kind == "D" else f"{p['ref']} {value}", x + (1 if kind == "D" else 0), y, 0.8, 90 if upright else 0)
@@ -183,11 +183,11 @@ def label(board, fp, p):
 
 def draw_silk(board, ant):
     y = d.ESP_Y
-    box(board, d.ESP_USB_EDGE - 48.26, y - 10.2, d.ESP_USB_EDGE, y + 7.6, pcbnew.F_SilkS)
-    box(board, ant, y - 9, d.ESP_USB_EDGE - 48.26, y + 7.6, pcbnew.F_SilkS)
+    box(board, d.ESP_USB_EDGE - 48.26, y - 10.2, d.ESP_USB_EDGE, y + 8.4, pcbnew.F_SilkS)
+    box(board, ant, y - 9, d.ESP_USB_EDGE - 48.26, y + 8.4, pcbnew.F_SilkS)
     text(board, "ANTENNA", ant + 3, y - 0.7, 1.0, 90)
-    text(board, "ESP32-DevKitC V4", 60, y + 1.5, 1.8)
-    text(board, "Hole 1 stays empty at this end", 52, y - 1.8, 0.9)
+    text(board, "ESP32-DevKitC V4", 50.5, y + 1.5, 1.8)
+    text(board, "Hole 1 stays empty at this end", 50.5, y - 1.8, 0.9)
     text(board, "USB >", 79.5, y - 1.8, 1.2)
     text(board, "3V3", 37, y - 10.0 + 1.0, 0.8)
     text(board, "5V", 82.0, y - 10.0 + 1.0, 0.8)
@@ -203,8 +203,11 @@ def draw_silk(board, ant):
     text(board, "100u", 26.5, 13.3, 0.8)
     text(board, "5 V", 33.9, 21.3, 0.8)
     text(board, "12 V in", 40.5, 21.3, 0.8)
-    text(board, "Dosis controller 1", 74, -20.5, 1.1)
-    text(board, "2026-12-28", 74, -22.5, 0.9)
+    text(board, "BUTTONS", 71, -20.7, 1.1)
+    for i, s in enumerate(("1", "2", "3", "GND")):
+        text(board, s, 67.2 + 2.54 * i + (0.3 if s == "GND" else 0), -23.1, 0.8)
+    text(board, "Dosis controller 2", 18.5, -25.9, 1.1)
+    text(board, "2026-12-28", 18.5, -27.7, 0.9)
 
 
 def fill_and_check():

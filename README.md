@@ -53,7 +53,7 @@ These choices are proposals and may change:
 
 Doses are about 5 ml or less and can run slowly, so cheap 12 V DC pumps come first. The priced parts cost about **400 kr with pumps you already have**, or about **680 kr with three new ones**.
 
-This list uses a ready-made MOSFET board. Our own [controller board](hardware/controller-board/README.md#order-list) costs about 150 kr more and has its own order list.
+This list uses a ready-made MOSFET board. Our own [controller board](hardware/controller-board/README.md#order-list) costs about 165 kr more and has its own order list, which includes a dispense button for each pump.
 
 Prices were checked on 26 December 2026, for delivery in Denmark. They include VAT, except that eBits does not say whether its prices do, and VAT has been added to Danbit's. Euro prices are converted at 7.46 kr, and the Swedish price at roughly 0.68 kr.
 
