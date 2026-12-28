@@ -86,7 +86,7 @@ The dispense buttons need thin wire. Ready-made [jumper wires with sockets](http
 
 Both are estimates, not quotes. AISLER's comes from its [price formula](https://community.aisler.net/t/our-simple-pricing/102). JLCPCB's comes from [a price comparison for Germany](https://comparepcb.com/pcb-shipping-to-germany) and its [note on EU fees](https://jlcpcb.com/help/article/eu-customs-reform-faq). Upload the zip file above and choose two layers, 1.6 mm. Any colour will do.
 
-### The rest of a prototype, about 634 kr
+### The rest of a prototype, about 486 kr
 
 These are not in the table below, because they are needed with either board.
 
@@ -99,9 +99,8 @@ These are not in the table below, because they are needed with either board.
 | [Zip ties, 2.5 x 100 mm](https://www.electrokit.com/buntband-100-x-2.5mm-polyamid-max-22mm-svart-100-pack) | 100 | 14 SEK | Electrokit |
 | [Tube, connectors and shipping](../../README.md#tubing) | | about 210 kr | ESSKA |
 | [250 ml bottles, 70 x 143 mm](https://www.frederiksen-scientific.dk/produkt/standflaske-250-ml-gl45-skruelaag-borosil/054820). Check that the shop sells to private customers. | 3 | 183.75 kr | Frederiksen Scientific |
-| [PETG filament, 1 kg](https://www.proshop.dk/Filament-3D-Printer/Gembird-PETG-PET-PETT-filament-Hvid-175mm-oe-1-kg/2663276), with 39 kr shipping | 1 | 148 kr | Proshop |
 
-One prototype comes to about **1,100 kr** with this board, using pumps you already have and a bench supply instead of the 129 SEK power supply above. Shipping from eBits, Electrokit and Frederiksen comes on top.
+One prototype comes to about **950 kr** with this board, without filament for the stand, and using pumps you already have and a bench supply instead of the 129 SEK power supply above. Shipping from eBits, Electrokit and Frederiksen comes on top.
 
 ### Total, and the ready-made alternative
 
