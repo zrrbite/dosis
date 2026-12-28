@@ -36,6 +36,8 @@ struct WaterPlan: Codable, Equatable {
     var mayGoOver = false
     /// Gypsum is weighed in by hand, because no bottle can hold it.
     var usesGypsum = false
+    /// The gypsum weighed in, for all the water. Missing means the amount that suits the target best.
+    var ownGypsumGrams: Double?
 
     /// A bottle that can be dosed.
     struct Stock: Equatable {
@@ -61,7 +63,26 @@ struct WaterPlan: Codable, Equatable {
         max(0, source[ion] ?? 0) * (1 - min(max(dilution, 0), 100) / 100)
     }
 
+    /// The same plan with a chosen amount of gypsum counted as part of the water, so that the
+    /// minerals from the bottles make room for it.
+    func countingOwnGypsum(waterMl: Double) -> WaterPlan {
+        guard usesGypsum, let grams = ownGypsumGrams, waterMl > 0 else { return self }
+        var plan = self
+        for ion in Ion.allCases {
+            plan.source[ion] = level(ofSource: ion) + (Salt.calciumSulfate.ppmPerGram[ion] ?? 0) * max(0, grams) / waterMl * 1000
+        }
+        plan.dilution = 0
+        plan.usesGypsum = false
+        plan.ownGypsumGrams = nil
+        return plan
+    }
+
     func result(waterMl: Double, bottles: [Stock]) -> Result {
+        if usesGypsum, let grams = ownGypsumGrams {
+            var result = countingOwnGypsum(waterMl: waterMl).result(waterMl: waterMl, bottles: bottles)
+            result.gypsumGrams = max(0, grams)
+            return result
+        }
         let bottles = bottles.filter { $0.gramsPerLiter > 0 && $0.salt.canBeBottled }
         let salts = bottles.map(\.salt) + (usesGypsum ? [.calciumSulfate] : [])
         var result = Result()

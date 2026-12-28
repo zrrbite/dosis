@@ -71,6 +71,17 @@ final class BeerWaterTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(result.ml[na.id]), 0.5, accuracy: 0.01)
     }
 
+    func testMakesRoomForOwnGypsum() throws {
+        let ca = stock(.calciumChloride)
+        // 4 g in 20 L adds 46.6 ppm calcium and 111.6 ppm sulfate.
+        let plan = WaterPlan(source: [.calcium: 20], dilution: 50, target: [.calcium: 100], usesGypsum: true, ownGypsumGrams: 4)
+        let result = plan.result(waterMl: 20_000, bottles: [ca])
+        XCTAssertEqual(result.gypsumGrams, 4)
+        XCTAssertEqual(try XCTUnwrap(result.levels[.calcium]), 100, accuracy: 0.1)
+        XCTAssertEqual(try XCTUnwrap(result.levels[.sulfate]), 111.6, accuracy: 0.1)
+        XCTAssertEqual(try XCTUnwrap(result.ml[ca.id]), (100 - 10 - 46.55) / 272.6 * 20, accuracy: 0.02)
+    }
+
     /// Compared with a plain search over a grid.
     func testFindsTheBestFit() throws {
         let salts: [Salt] = [.magnesiumSulfate, .calciumChloride, .sodiumChloride]

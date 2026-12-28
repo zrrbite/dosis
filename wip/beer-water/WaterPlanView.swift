@@ -68,7 +68,7 @@ struct WaterPlanView: View {
         }
         .foregroundStyle(Color.ink)
         .tint(Color.ink)
-        .task(id: plan) { suggestion = plan.bestThree() }
+        .task(id: plan) { suggestion = plan.countingOwnGypsum(waterMl: waterMl).bestThree() }
     }
 
     private func use() {
@@ -143,14 +143,18 @@ struct WaterPlanView: View {
                 Text("The bottles are too weak for this target. Mix a stronger solution.").foregroundStyle(Color.warning)
             } else {
                 ForEach(loaded, content: doseRow)
-                if plan.usesGypsum {
-                    row("Gypsum, by hand", result.gypsumGrams.formatted(.number.precision(.fractionLength(1))) + " g")
-                }
             }
             if !over.isEmpty {
-                note("Your water already has more \(over.map { $0.name.lowercased() }.formatted(.list(type: .and))) than the target. Mix in distilled or RO water.")
+                note("Before any doses, there is already more \(over.map { $0.name.lowercased() }.formatted(.list(type: .and))) than the target. Mix in distilled or RO water.")
             }
-            Toggle("Weigh in gypsum by hand", isOn: $plan.usesGypsum)
+            Toggle("I add gypsum by hand", isOn: $plan.usesGypsum)
+            if plan.usesGypsum {
+                row("Gypsum", unit: "g", $plan.ownGypsumGrams)
+                note(plan.ownGypsumGrams == nil
+                    ? "Suggested: \(result.gypsumGrams.formatted(.number.precision(.fractionLength(1)))) g. Enter your own amount to use that instead."
+                    : "The other doses make room for this. Clear it to see a suggestion.")
+                note("In the mash or not, the ppm count it as spread over all \(literText(waterMl)).")
+            }
             Toggle("Levels may go over the target", isOn: $plan.mayGoOver)
         } header: {
             Text("Doses").foregroundStyle(Color.quietInk)
@@ -161,7 +165,8 @@ struct WaterPlanView: View {
     }
 
     private var over: [Ion] {
-        Ion.allCases.filter { plan.level(ofSource: $0) > (plan.target[$0] ?? .infinity) + 0.5 }
+        let plan = plan.countingOwnGypsum(waterMl: waterMl)
+        return Ion.allCases.filter { plan.level(ofSource: $0) > (plan.target[$0] ?? .infinity) + 0.5 }
     }
 
     @ViewBuilder private func doseRow(_ bottle: Bottle) -> some View {
@@ -183,6 +188,7 @@ struct WaterPlanView: View {
 
     /// Only shown when other minerals get clearly closer than the loaded ones.
     @ViewBuilder private var betterMinerals: some View {
+        let plan = plan.countingOwnGypsum(waterMl: waterMl)
         let now = plan.miss(with: stock.map(\.salt)), best = plan.miss(with: suggestion)
         if !plan.target.isEmpty, !suggestion.isEmpty, best < now - 10 {
             Section {
