@@ -130,6 +130,36 @@ final class BeerWaterTests: XCTestCase {
         XCTAssertEqual(Set(plan.result(waterMl: 20_000, bottles: [mg, ca]).ml.keys), [ca.id])
     }
 
+    /// Coffee: half a litre from distilled water, with weak x100 bottles and with strong beer ones.
+    func testSmallBatch() throws {
+        let plan = WaterPlan(target: [.magnesium: 20, .bicarbonate: 50])
+        let weak = [stock(.magnesiumSulfate, 24.6), stock(.sodiumBicarbonate, 16.8)]
+        let result = plan.result(waterMl: 500, bottles: weak)
+        XCTAssertEqual(try XCTUnwrap(result.ml[weak[0].id]), 20 / 98.61 / 24.6 * 500, accuracy: 0.1)
+        XCTAssertEqual(try XCTUnwrap(result.levels[.magnesium]), 20, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(result.levels[.bicarbonate]), 50, accuracy: 0.01)
+
+        let strong = stock(.magnesiumSulfate, 250)
+        let ml = try XCTUnwrap(plan.result(waterMl: 500, bottles: [strong]).ml[strong.id])
+        let fixes = try XCTUnwrap(WaterPlan.fixes(forTooSmall: ml, waterMl: 500, gramsPerLiter: 250))
+        XCTAssertEqual(fixes.leastWaterMl, 700)
+        for (water, strength) in [(fixes.leastWaterMl, 250), (500, fixes.mostGramsPerLiter)] {
+            let bottle = stock(.magnesiumSulfate, strength)
+            XCTAssertGreaterThanOrEqual(try XCTUnwrap(plan.result(waterMl: water, bottles: [bottle]).ml[bottle.id]), 0.5 - 1e-3)
+        }
+        XCTAssertNil(WaterPlan.fixes(forTooSmall: 0.5, waterMl: 500, gramsPerLiter: 250))
+    }
+
+    /// Plans saved before bottles could be left out must still load, or the drinks would be lost.
+    func testOldPlanStillLoads() throws {
+        var plan = WaterPlan(target: [.magnesium: 20])
+        let old = try JSONEncoder().encode(plan)
+        XCTAssertFalse(String(decoding: old, as: UTF8.self).contains("leftOut"))
+        XCTAssertEqual(try JSONDecoder().decode(WaterPlan.self, from: old), plan)
+        plan.leftOut = [UUID()]
+        XCTAssertEqual(try JSONDecoder().decode(WaterPlan.self, from: JSONEncoder().encode(plan)), plan)
+    }
+
     func testSuggestsMinerals() {
         XCTAssertEqual(WaterPlan(target: [.calcium: 60, .chloride: 106]).bestThree(), [.calciumChloride])
         XCTAssertEqual(WaterPlan(target: [.sodium: 39, .chloride: 61]).bestThree(), [.sodiumChloride])

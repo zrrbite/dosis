@@ -12,7 +12,12 @@ struct WaterPlanView: View {
 
     init(dispenser: Dispenser) {
         self.dispenser = dispenser
-        _plan = State(initialValue: dispenser.drink.waterPlan ?? WaterPlan())
+        var plan = dispenser.drink.waterPlan ?? WaterPlan()
+        if plan.leftOut == nil {
+            let loaded = Pump.allCases.compactMap { dispenser.bottle(in: $0)?.id }
+            plan.leftOut = Set(loaded.filter { !dispenser.drink.uses($0) })
+        }
+        _plan = State(initialValue: plan)
         _liters = State(initialValue: dispenser.drink.waterMl / 1000)
     }
 
@@ -24,8 +29,13 @@ struct WaterPlanView: View {
 
     private var loaded: [Bottle] { Pump.allCases.compactMap { dispenser.bottle(in: $0) } }
 
+    /// The bottles this drink may use.
+    private var stock: [WaterPlan.Stock] { allStock.filter { !isLeftOut($0.id) } }
+
+    private func isLeftOut(_ bottle: Bottle.ID) -> Bool { plan.leftOut?.contains(bottle) ?? false }
+
     /// The loaded bottles that can be calculated with.
-    private var stock: [WaterPlan.Stock] {
+    private var allStock: [WaterPlan.Stock] {
         loaded.compactMap { bottle in
             guard let salt = bottle.salt, let strength = bottle.gramsPerLitre, strength > 0 else { return nil }
             return WaterPlan.Stock(id: bottle.id, salt: salt, gramsPerLiter: strength)
@@ -88,7 +98,7 @@ struct WaterPlanView: View {
 
     private var levels: some View {
         Section {
-            Menu("Fill in a target profile") {
+            Menu("Fill in a beer profile") {
                 ForEach(WaterPlan.profiles, id: \.name) { profile in
                     Button(profile.name) { plan.target = profile.target }
                 }
@@ -178,9 +188,16 @@ struct WaterPlanView: View {
                 row(bottle.name, "No strength set")
                 note("Enter this bottle's strength in g/L to include it.")
             } else {
-                row(bottle.name, mlText(ml ?? 0))
-                if let ml, ml < Dose.range.lowerBound {
-                    note("Too little to measure. Use a weaker solution or more water.")
+                Toggle(isOn: Binding(get: { !isLeftOut(bottle.id) }, set: { isOn in
+                    var leftOut = plan.leftOut ?? []
+                    if isOn { leftOut.remove(bottle.id) } else { leftOut.insert(bottle.id) }
+                    plan.leftOut = leftOut
+                })) {
+                    row(bottle.name, isLeftOut(bottle.id) ? "Off" : mlText(ml ?? 0))
+                }
+                .tint(bottle.color)
+                if let ml, let fixes = WaterPlan.fixes(forTooSmall: ml, waterMl: waterMl, gramsPerLiter: bottle.gramsPerLitre ?? 0) {
+                    note("Too little to measure. Treat at least \(literText(fixes.leastWaterMl)), or use a bottle of at most \(fixes.mostGramsPerLiter.formatted(.number.precision(.significantDigits(1...2)))) g/L.")
                 }
             }
         }
@@ -189,7 +206,7 @@ struct WaterPlanView: View {
     /// Only shown when other minerals get clearly closer than the loaded ones.
     @ViewBuilder private var betterMinerals: some View {
         let plan = plan.countingOwnGypsum(waterMl: waterMl)
-        let now = plan.miss(with: stock.map(\.salt)), best = plan.miss(with: suggestion)
+        let now = plan.miss(with: allStock.map(\.salt)), best = plan.miss(with: suggestion)
         if !plan.target.isEmpty, !suggestion.isEmpty, best < now - 10 {
             Section {
                 Text(suggestion.map(\.name).formatted(.list(type: .and)))
