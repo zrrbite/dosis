@@ -22,35 +22,34 @@ part "Electronics box" {
   posts = extrude(post_plan, deep - back + 0.5 mm)
   lid_pilots = hole(posts.end, at: grid(center: [0, 0], count: [2, 2], step: [w - 12 mm, h - 12 mm]), d: 2.6 mm, depth: 14 mm)
 
-  // Posts for the ESP32 holder, or for an Arduino Uno with its USB to the side wall
-  let u0 = [w / 2 - wall - 1 mm - 68.58 mm, -26.67 mm]
-  let uno_holes = [[u0[0] + 53.34 mm, u0[1] + 2.54 mm], [u0[0] + 2.54 mm, u0[1] + 17.78 mm], [u0[0] + 2.54 mm, u0[1] + 45.72 mm], [u0[0] + 54.61 mm, u0[1] + 50.8 mm]]
-  sketch uno_plan on xy(back - 0.5 mm) { outline = repeat(circle(d: 6 mm), at: uno_holes) }
-  uno_posts = extrude(uno_plan, 5.5 mm)
-  uno_pilots = hole(uno_posts.end, at: uno_holes, d: 2.6 mm, depth: 7 mm)
+  // Posts for the pump controller board, under its four holes. The underside is 5 mm above the floor
+  let pcb_holes = [[-8.5 mm, 25.5 mm], [-8.5 mm, -25.5 mm], [80.5 mm, 25.5 mm], [80.5 mm, -25.5 mm]]
+  sketch pcb_plan on xy(back - 0.5 mm) { outline = repeat(circle(d: 6 mm), at: pcb_holes) }
+  pcb_posts = extrude(pcb_plan, 5.5 mm)
+  pcb_pilots = hole(pcb_posts.end, at: pcb_holes, d: 2.6 mm, depth: 7 mm)
 
   // Four screws to the panel, with heads sunk so that boards can lie over them
   wall_screws = hole(hollow.floor, at: [[55 mm, -34 mm], [55 mm, -1 mm], [-50 mm, -34 mm], [-50 mm, -1 mm]], d: 3.4 mm, counterbore_d: 6.4 mm, counterbore_depth: 1.8 mm)
 
-  // Side opening, for the USB plug of an ESP32 in its holder, or an Uno's USB and power plug
+  // Side opening, for the board's USB and 12 V plugs
   sketch usb_plan on yz { outline = rect(45 mm, 25 mm, center: [3.5 mm, 20.5 mm], corner: 2 mm) }
   usb = cut(usb_plan, from: -w / 2 - 2 mm, depth: 8 mm)
   // Openings underneath, where drips can't get in
   sketch under_plan on xz {
     slots = repeat(rect(14 mm, 9 mm, corner: 4 mm), at: [[50 mm, 14 mm], [-26 mm, 14 mm], [-66 mm, 14 mm]])
-    power = circle(d: 12 mm, center: [20 mm, 22 mm])
-    outline = slots + power
+    outline = slots
   }
   under = cut(under_plan, from: -h / 2 - 2 mm, depth: 8 mm)
-  // A stop button on top, in the gap between the Arduino and the driver board
-  sketch top_plan on xz { outline = circle(d: 12.2 mm, center: [8 mm, 25 mm]) }
+  // A stop button on top, clear of the board's screw terminals and ESP32
+  sketch top_plan on xz { outline = circle(d: 12.2 mm, center: [10 mm, 25 mm]) }
   button = cut(top_plan, from: h / 2 - 6 mm, depth: 8 mm)
 
   frame back_face = place(body.start, at: [0, 0])
   frame lid_seat = place(origin: [0, 0, deep], z: [0, 0, 1], x: [1, 0, 0])
   frame lid_screw_seats = axis(lid_pilots, at: posts.end)
   frame screws = axis(wall_screws, at: hollow.floor)
-  frame uno_seat = place(origin: [u0[0], u0[1], back + 5 mm], z: [0, 0, 1], x: [1, 0, 0])
-  frame board_seat = place(origin: [-42 mm, 0, back], z: [0, 0, 1], x: [1, 0, 0])
+  frame pcb_seat = place(origin: [0, 0, back + 5 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame pcb_screw_seats = axis(pcb_pilots, at: pcb_posts.end)
+  frame reg_seat = place(origin: [-50 mm, 16 mm, back], z: [0, 0, 1], x: [1, 0, 0])
   frame print_bed = place(body.start, at: [0, 0])
 }
