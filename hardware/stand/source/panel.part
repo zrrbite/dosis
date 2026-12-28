@@ -6,7 +6,7 @@ part "Back panel" {
   or made by print(process: "SLS"), material "PA12"
 
   use base = part("base.part")
-  param hose_od = 4.7 mm in 3..8 mm "Hose outside diameter"
+  param hose_od = 4 mm in 3..8 mm "Hose outside diameter"
   param pump_z = 130 mm in 115..170 mm "Pump height"
   param t = 5 mm in 4..8 mm "Panel thickness"
 

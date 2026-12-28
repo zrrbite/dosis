@@ -4,7 +4,7 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 
 **Not yet printed or load tested.** Have someone qualified check the design before you use it.
 
-**The pump** is the [12 V dosing pump from bitbyg.dk](https://bitbyg.dk/shop/12v-peristaltic-doserings-pumpe/): motor 27.6 x 37.9 mm, head 31.7 x 20.1 mm, tube 2.5 x 4.7 mm (inside x outside). A metre of that tube holds about 5 ml.
+**The pump** is the [12 V dosing pump from bitbyg.dk](https://bitbyg.dk/shop/12v-peristaltic-doserings-pumpe/): motor 27.6 x 37.9 mm, head 31.7 x 20.1 mm, and a short tube of its own, 2.5 x 4.7 mm (inside x outside). The hose runs are 2 x 4 mm silicone tube, which the clips are sized for. A metre of it holds about 3 ml, and the model needs about 2.1 m in all.
 
 **Measure before printing.** These sizes are guesses:
 
