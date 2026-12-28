@@ -11,7 +11,7 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 | What | Assumed | Change it in |
 |---|---|---|
 | Bottle (250 ml lab bottle) | 70 mm across, 143 mm high | `source/base.part` (`bottle_d`), `source/bottle.part` |
-| Pump flange holes (not listed by the shop) | 49 mm apart, slots take 45 to 53 mm | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
+| Pump mounting holes (**don't print `pump_plate.stl` yet**) | on the motor's centre line, 45 to 53 mm apart. The shop's photos show two holes in each ear, probably closer in and above that line | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
 | Controller board | 97 x 58 mm, holes 89 x 51 mm apart, tallest part 27 mm, from its design | `source/box.part` (`pcb_holes`) |
 | ESP32, ready-made modules only | DevKitC V4, 55 x 28 mm, pin rows 25.4 mm apart | `source/esp32_tray.part` (`len`, `wid`, `row_gap`) |
 
