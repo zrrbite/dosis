@@ -143,6 +143,7 @@ private struct BottleForm: View {
         .background(Color.ground)
         .foregroundStyle(Color.ink)
         .navigationTitle(exists ? "Edit bottle" : "New bottle")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save).disabled(name.isEmpty)
@@ -218,6 +219,7 @@ private struct SwapPage: View {
         .background(Color.ground)
         .foregroundStyle(Color.ink)
         .navigationTitle("Change bottle")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(dispenser.isRunning || isIn)
         .onChange(of: dispenser.activity) { _, activity in
             if case .finished = activity { dispenser.dismiss() }

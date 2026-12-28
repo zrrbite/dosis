@@ -207,6 +207,13 @@ final class DosisCoreTests: XCTestCase {
         XCTAssertFalse(dispenser.buttonsMayBeWrong)
     }
 
+    func testNoButtonWarningWhenTheDrinkUsedNeitherBottle() {
+        calibrateAll(1)
+        waitForButtons()
+        dispenser.load(newBottle(), into: .two)
+        XCTAssertFalse(dispenser.buttonsMayBeWrong)
+    }
+
     func testBottleChangeClearsOldButtonsEvenBeforeCalibrating() {
         link.send(PumpProtocol.setButtons(PumpTimes([.one: 4000])))
         dispenser.load(newBottle(), into: .one)

@@ -35,7 +35,7 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID
           xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
           mkdir out
-          for s in main missing list swap done form; do
+          for s in missing swap done form; do
             xcrun simctl uninstall $ID com.zrrbite.dosis; xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/Dosis.app
             SIMCTL_CHILD_SHOT=$s xcrun simctl launch $ID com.zrrbite.dosis
             sleep $([ $s = stopped ] && echo 15 || echo 11)

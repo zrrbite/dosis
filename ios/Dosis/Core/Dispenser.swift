@@ -115,7 +115,8 @@ final class Dispenser {
         guard !isRunning, loaded[pump] != id else { return }
         if let id { guard bottle(id) != nil, self.pump(holding: id) == nil else { return } }
         loaded[pump] = id
-        buttonsMayBeWrong = true
+        // They can already match, for example when the drink used neither bottle.
+        buttonsMayBeWrong = !buttonsAreUpToDate
         shelfChanged()
         sendButtons()
     }

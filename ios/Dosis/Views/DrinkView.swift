@@ -20,10 +20,10 @@ struct DrinkView: View {
                         Text(help).font(.subheadline).foregroundStyle(Color.quietInk)
                     }
                     WaterCard(editing: $editing)
+                    ForEach(dispenser.missingBottles) { MissingBottleCard(bottle: $0) }
                     ForEach(Pump.allCases) { pump in
                         PumpCard(pump: pump, editing: $editing) { sheet = $0 }
                     }
-                    ForEach(dispenser.missingBottles) { MissingBottleCard(bottle: $0) }
                     Text(buttonsNote).font(.subheadline).foregroundStyle(Color.quietInk)
                 }
                 .padding(20)
@@ -112,8 +112,7 @@ struct DrinkView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .foregroundStyle(Color.quietInk)
-            Button(dispenser.drink.bottles.isEmpty ? "Choose a mineral"
-                : "Dispense \(mlText(dispenser.drink.totalMl)) for \(literText(dispenser.drink.waterMl))") {
+            Button(dispenseTitle) {
                 dispenser.dispenseDrink()
             }
             .buttonStyle(BigButtonStyle())
@@ -122,6 +121,12 @@ struct DrinkView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
         .background(Color.ground)
+    }
+
+    private var dispenseTitle: String {
+        if dispenser.drink.bottles.isEmpty { return "Choose a mineral" }
+        if let missing = dispenser.missingBottles.first { return "\(missing.name) is not in a pump" }
+        return "Dispense \(mlText(dispenser.drink.totalMl)) for \(literText(dispenser.drink.waterMl))"
     }
 
     private var buttonsNote: String {
