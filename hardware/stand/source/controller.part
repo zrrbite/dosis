@@ -1,0 +1,27 @@
+partdown 3
+part "Pump controller board" {
+  material "ABS"
+  color "#2f6b45"
+  mass 60 g
+  bought
+  // Stand-in from the board design: outline, holes and the tall parts only. Heights are not measured
+  // Origin: the box floor's centre, on the underside of the board, 5 mm above the floor
+  sketch plan on xy { outline = rect(97 mm, 58 mm, center: [36 mm, 0]) }
+  board = extrude(plan, 1.6 mm)
+  holes = hole(board.end, at: [[-8.5 mm, 25.5 mm], [-8.5 mm, -25.5 mm], [80.5 mm, 25.5 mm], [80.5 mm, -25.5 mm]], d: 3.2 mm)
+  sketch term_plan on board.end { outline = rect(10.5 mm, 44 mm, center: [-6.25 mm, 0]) }
+  terminals = extrude(term_plan, 14.4 mm)
+  color terminals.sides "#3b7dd8"
+  sketch esp_plan on board.end { outline = rect(55 mm, 28 mm, center: [57 mm, -2.6 mm]) }
+  esp = extrude(esp_plan, 16.4 mm)
+  color esp.sides "#222a33"
+  sketch cap_plan on board.end { outline = circle(d: 8 mm, center: [48 mm, 17 mm]) }
+  cap = extrude(cap_plan, 16.4 mm)
+  sketch fuse_plan on board.end { outline = rect(6 mm, 8 mm, center: [61 mm, 17 mm]) }
+  fuse = extrude(fuse_plan, 20.4 mm)
+  sketch jack_plan on board.end { outline = rect(14 mm, 9 mm, center: [78 mm, 16.6 mm]) }
+  jack = extrude(jack_plan, 11 mm)
+  color jack.sides "#222222"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_seats = axis(holes, at: board.end)
+}

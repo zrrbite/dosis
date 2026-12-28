@@ -11,8 +11,8 @@ A 3D-printable stand for the three concentrate bottles and their pumps. It has d
 | Bottle (250 ml lab bottle) | 70 mm across, 143 mm high | `source/base.part` (`bottle_d`), `source/bottle.part` |
 | Pump | 27 mm motor, flange holes about 50 mm apart | `source/pump_plate.part` (`motor_d`, `hole_gap`) |
 | Hose | 4 mm outside diameter | `source/panel.part` (`hose_od`) |
-| Driver board holes | 27 x 25 mm apart, from the shop's documentation | `source/mosfet_carrier.part` (`gap_x`, `gap_y`) |
-| Controller board | ESP32-DevKitC V4, 55 x 28 mm, pin rows 25.4 mm apart | `source/esp32_tray.part` (`len`, `wid`, `row_gap`) |
+| Controller board | 97 x 58 mm, holes 89 x 51 mm apart, tallest part 27 mm, from its design | `source/box.part` (`pcb_holes`) |
+| ESP32, ready-made modules only | DevKitC V4, 55 x 28 mm, pin rows 25.4 mm apart | `source/esp32_tray.part` (`len`, `wid`, `row_gap`) |
 
 The STL, 3MF and STEP files are exported from these guesses, so they need exporting again after a size changes.
 
@@ -22,22 +22,31 @@ The STL, 3MF and STEP files are exported from these guesses, so they need export
 |---|---|
 | `source/` | The design itself, in Partdown, the text CAD language of Claude's 3D Builds. `main.asm` puts the parts together. |
 | `print/` | 3MF plates for a 256 x 256 mm bed, with walls and infill set |
-| `stl/` | One file per printed part, laid flat. Print `pump_plate.stl` three times and each of the others once. `driver_plate.stl` holds the driver board. |
+| `stl/` | One file per printed part, laid flat. Print `pump_plate.stl` three times and each of the others once. The last section says which files the ready-made modules need. |
 | `step/` | The whole assembly, for other CAD programs. It includes stand-ins for the pumps, bottles, boards and screws. |
 
 The pumps, bottles, boards and screws in `source/` are stand-ins for bought parts.
 
 ## Printing and hardware
 
-- PETG, about 660 g in all. The parts need no supports.
+- PETG, about 650 g in all. The parts need no supports.
 - The largest part is 238 mm wide.
 - M3 screws and nuts, and 2.5 mm zip ties.
 
 ## Electronics box
 
-- The ESP32 has no mounting holes, so it rides on a printed holder (`esp32_holder.stl`) that screws onto four posts with four M3 x 8 screws. Lay the board on the two rests with USB at the side opening and the antenna against the stop, and put a zip tie round each end.
-- To use an Arduino Uno instead, leave out the holder and screw the Uno straight onto the same posts, with its USB and power plug at the side opening. `source/uno.part` is its stand-in.
-- The [4-channel MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a) screws onto the driver plate, which you tape inside the box.
-- A 12 mm hole on top takes the stop button. Check that yours fits and is no deeper than the box.
-- Motor wires and the 12 V lead go in from underneath, so drips can't run in.
+`box.stl` is for the single pump controller board (ESP32, MOSFETs and 12 V input on one circuit board). The board has not been built, so its outline and heights come from its design.
+
+- The board screws onto four posts with four M3 x 8 screws. USB and the 12 V plug sit at the side opening.
+- Tape the 5 V module (LM2596, size not confirmed) to the floor, on the far side from the plugs.
+- A 12.2 mm hole on top takes the stop button. Check that yours fits and is no deeper than the box.
+- Pump and button wires leave through the openings underneath, so drips can't run in.
 - The lid takes four M3 x 8 screws. The box bolts to the back panel with four M3 x 10 screws and nuts.
+
+### With ready-made modules instead
+
+To use an ESP32-DevKitC V4 or Arduino Uno with the [4-channel MOSFET board](https://www.electrokit.com/en/mosfet-drivkort-4-kan-50v-10a), print `box_modules.stl` in place of `box.stl`, plus `driver_plate.stl`. Its source is `source/box_modules.part`, and the 3MF plates and STEP file don't include it.
+
+- The MOSFET board screws onto the driver plate, which you tape inside the box. Its holes are 27 x 25 mm apart.
+- The ESP32 rides on `esp32_holder.stl`, which screws onto four posts. Zip-tie the board at each end, with USB at the side opening. The Uno screws straight onto the same posts.
+- The 12 V lead goes in through the round hole underneath.
