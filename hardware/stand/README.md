@@ -34,7 +34,13 @@ The pumps, bottles, boards and screws in `source/` are stand-ins for bought part
 - The largest part is 238 mm wide.
 - M3 screws and nuts, and 2.5 mm zip ties.
 
+## Bottle caps
+
+Each cap needs a hole for the 4 mm hose and a small second hole that lets air in. Make sure the hose end stays at the bottom of the bottle, because silicone hose curls up. Neither is part of the printed design.
+
 ## Electronics box
+
+**Bolt the box to the back panel before you put the board in.** One of its four screws ends up under the board.
 
 `box.stl` is for the single pump controller board (ESP32, MOSFETs and 12 V input on one circuit board). The board has not been built, so its outline and heights come from its design.
 
