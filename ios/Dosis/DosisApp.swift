@@ -18,7 +18,6 @@ struct DosisApp: App {
         WindowGroup {
             PumpsView()
                 .environment(dispenser)
-                .preferredColorScheme(.light)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { dispenser.refresh() }
