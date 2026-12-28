@@ -39,10 +39,18 @@ final class Dispenser {
     /// False while the stop button has cut the power to the pumps.
     private(set) var pumpsHavePower = true
     private(set) var calibrations: [Pump: Calibration] = [:]
+    /// Every bottle the user has made, whether it is in a pump or not.
+    private(set) var bottles: [Bottle]
+    private var loaded: [Pump: Bottle.ID]
     private(set) var drinks: [Drink]
     private(set) var selectedID: UUID
     /// What the controller's buttons give now. Nil until it has been read.
     private(set) var storedButtons: PumpTimes?
+    /// True from changing a bottle until the controller has the matching button times. Until then
+    /// a button could give the new bottle the old one's dose.
+    private(set) var buttonsMayBeWrong: Bool {
+        didSet { store.set(buttonsMayBeWrong, forKey: Self.staleButtonsKey) }
+    }
 
     @ObservationIgnored private let link: PumpLink
     @ObservationIgnored private let store: UserDefaults
@@ -58,6 +66,10 @@ final class Dispenser {
         self.store = store
         self.confirmTimeout = confirmTimeout
         self.buttonDelay = buttonDelay
+        let shelf = store.data(forKey: Self.shelfKey).flatMap { try? JSONDecoder().decode(Shelf.self, from: $0) } ?? Shelf()
+        bottles = shelf.bottles
+        loaded = shelf.loaded
+        buttonsMayBeWrong = store.bool(forKey: Self.staleButtonsKey)
         let saved = store.data(forKey: Self.drinksKey).flatMap { try? JSONDecoder().decode([Drink].self, from: $0) }
         let drinks = saved.flatMap { $0.isEmpty ? nil : $0 } ?? Drink.examples
         self.drinks = drinks
@@ -73,7 +85,62 @@ final class Dispenser {
         link.start()
     }
 
+    // MARK: Bottles
+
+    private struct Shelf: Codable {
+        var bottles = Bottle.originals
+        var loaded = Dictionary(uniqueKeysWithValues: zip(Pump.allCases, Bottle.originals.map(\.id)))
+    }
+
+    func bottle(_ id: Bottle.ID) -> Bottle? { bottles.first { $0.id == id } }
+    func bottle(in pump: Pump) -> Bottle? { loaded[pump].flatMap(bottle) }
+    func pump(holding id: Bottle.ID) -> Pump? { Pump.allCases.first { loaded[$0] == id } }
+
+    /// What to call a pump: the bottle in it, or its number when it is empty.
+    func name(of pump: Pump) -> String { bottle(in: pump)?.name ?? pump.name }
+
+    /// Adds the bottle, or changes the one with the same ID.
+    func save(_ bottle: Bottle) {
+        if let index = bottles.firstIndex(where: { $0.id == bottle.id }) {
+            bottles[index] = bottle
+        } else {
+            bottles.append(bottle)
+        }
+        shelfChanged()
+    }
+
+    /// Call once the bottle is really in place. Nil empties the pump. The calibration stays,
+    /// because it belongs to the pump and its tube.
+    func load(_ id: Bottle.ID?, into pump: Pump) {
+        guard !isRunning, loaded[pump] != id else { return }
+        if let id { guard bottle(id) != nil, self.pump(holding: id) == nil else { return } }
+        loaded[pump] = id
+        buttonsMayBeWrong = true
+        shelfChanged()
+        sendButtons()
+    }
+
+    /// A bottle in a pump or in a drink is kept, so no drink loses a mineral unnoticed.
+    func canDelete(_ id: Bottle.ID) -> Bool {
+        pump(holding: id) == nil && !drinks.contains { $0.uses(id) }
+    }
+
+    func deleteBottle(_ id: Bottle.ID) {
+        guard canDelete(id) else { return }
+        bottles.removeAll { $0.id == id }
+        shelfChanged()
+    }
+
+    private func shelfChanged() {
+        store.set(try? JSONEncoder().encode(Shelf(bottles: bottles, loaded: loaded)), forKey: Self.shelfKey)
+    }
+
     // MARK: Drinks
+
+    /// Bottles the drink needs that are not in any pump.
+    var missingBottles: [Bottle] {
+        drink.bottles.filter { pump(holding: $0) == nil }.compactMap(bottle)
+    }
 
     var drink: Drink {
         get { drinks.first { $0.id == selectedID } ?? drinks[0] }
@@ -122,8 +189,9 @@ final class Dispenser {
     /// What the buttons should give: the selected drink's doses for the water last entered.
     /// A dose that can't be given is left out, so its button does nothing.
     var wantedButtons: PumpTimes {
-        PumpTimes(Dictionary(uniqueKeysWithValues: drink.pumps.compactMap { pump in
-            drinkMilliseconds(for: pump).map { (pump, $0) }
+        PumpTimes(Dictionary(uniqueKeysWithValues: Pump.allCases.compactMap { pump in
+            guard let bottle = loaded[pump], drink.uses(bottle), doseProblem(for: bottle) == nil else { return nil }
+            return milliseconds(drink.scaledMl(of: bottle), for: pump).map { (pump, $0) }
         }))
     }
 
@@ -140,9 +208,9 @@ final class Dispenser {
     }
 
     /// Before the first calibration there is nothing useful to send, and after reinstalling the
-    /// app it would wipe the doses already on the controller.
+    /// app it would wipe the doses already on the controller. After changing a bottle, those are wrong.
     private func sendButtons() {
-        guard linkState == .connected, storedButtons != nil, !calibrations.isEmpty, !buttonsAreUpToDate else { return }
+        guard linkState == .connected, storedButtons != nil, !calibrations.isEmpty || buttonsMayBeWrong, !buttonsAreUpToDate else { return }
         link.send(PumpProtocol.setButtons(wantedButtons))
     }
 
@@ -150,6 +218,7 @@ final class Dispenser {
         guard let times = PumpTimes(data) else { return }
         let isFirst = storedButtons == nil
         storedButtons = times
+        if buttonsAreUpToDate { buttonsMayBeWrong = false }
         if isFirst { sendButtons() }
     }
 
@@ -168,17 +237,20 @@ final class Dispenser {
     }
 
     enum DoseProblem: Equatable {
+        /// The bottle is not in any pump.
+        case notLoaded
         case notCalibrated
         /// The dose is outside what one run can give. Holds the water amount that would just work.
         case tooSmall(leastWaterMl: Double), tooLarge(mostWaterMl: Double)
     }
 
-    /// Why a pump can't give its dose of the drink. The dose is never quietly changed to fit,
+    /// Why a bottle's dose of the drink can't be given. The dose is never quietly changed to fit,
     /// because the water would then come out at the wrong strength.
-    func doseProblem(for pump: Pump) -> DoseProblem? {
+    func doseProblem(for bottle: Bottle.ID) -> DoseProblem? {
+        guard let pump = pump(holding: bottle) else { return .notLoaded }
         guard let range = calibrations[pump]?.doseRange else { return .notCalibrated }
-        let ml = drink.scaledMl(of: pump)
-        let waterPerMl = drink.recipeWaterMl / drink.ml(of: pump)
+        let ml = drink.scaledMl(of: bottle)
+        let waterPerMl = drink.recipeWaterMl / drink.ml(of: bottle)
         // The margin keeps a dose that is exactly at a limit from failing on rounding.
         if ml < range.lowerBound - 1e-6 {
             return .tooSmall(leastWaterMl: (range.lowerBound * waterPerMl / 10 - 1e-6).rounded(.up) * 10)
@@ -189,23 +261,23 @@ final class Dispenser {
         return nil
     }
 
-    private func drinkMilliseconds(for pump: Pump) -> Int? {
-        doseProblem(for: pump) == nil ? milliseconds(drink.scaledMl(of: pump), for: pump) : nil
-    }
-
-    /// True when every chosen pump can give its dose.
+    /// True when every bottle of the drink can give its dose.
     var drinkIsReady: Bool {
-        !drink.pumps.isEmpty && drink.pumps.allSatisfy { doseProblem(for: $0) == nil }
+        !drink.bottles.isEmpty && drink.bottles.allSatisfy { doseProblem(for: $0) == nil }
     }
 
     func dispenseDrink() {
-        guard drinkIsReady else { return }
-        dispense(Dictionary(uniqueKeysWithValues: drink.pumps.map { ($0, drink.scaledMl(of: $0)) }))
+        if drinkIsReady { dispense(bottles: drink.bottles) }
     }
 
-    func dispenseOnly(_ pump: Pump) {
-        guard doseProblem(for: pump) == nil else { return }
-        dispense([pump: drink.scaledMl(of: pump)])
+    func dispenseOnly(_ bottle: Bottle.ID) {
+        if doseProblem(for: bottle) == nil { dispense(bottles: [bottle]) }
+    }
+
+    private func dispense(bottles: [Bottle.ID]) {
+        dispense(Dictionary(uniqueKeysWithValues: bottles.compactMap { bottle in
+            pump(holding: bottle).map { ($0, drink.scaledMl(of: bottle)) }
+        }))
     }
 
     /// Runs the pumps one after another, in pump order. Does nothing unless all of them can run.
@@ -311,6 +383,8 @@ final class Dispenser {
         activity = run.purpose == .button ? .idle : .finished(run, elapsed: status.elapsed, outcome)
     }
 
+    private static let shelfKey = "bottles"
+    private static let staleButtonsKey = "buttonsMayBeWrong"
     private static let drinksKey = "drinks"
     private static let selectedKey = "selectedDrink"
     private static func rateKey(_ pump: Pump) -> String { "mlPerSecond.\(pump.rawValue)" }

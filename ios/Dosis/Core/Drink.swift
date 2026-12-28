@@ -1,9 +1,9 @@
 import Foundation
 
-/// Which minerals go into a drink, and how much of each.
+/// Which bottles go into a drink, and how much of each.
 struct Drink: Codable, Equatable, Identifiable {
     struct Portion: Codable, Equatable {
-        var pump: Pump
+        var bottle: Bottle.ID
         var ml: Double
         var isOn: Bool
     }
@@ -14,32 +14,40 @@ struct Drink: Codable, Equatable, Identifiable {
     private(set) var recipeWaterMl = 1000.0
     /// How much water there is to treat now.
     private(set) var waterMl = 1000.0
-    /// One for each pump, in pump order. A pump that is off keeps its dose for later.
+    /// A bottle that is off keeps its dose for later.
     private(set) var portions: [Portion]
 
-    init(name: String, pumps: Set<Pump>, ml: Double = 5) {
+    init(name: String, bottles: [Bottle.ID]) {
         self.name = name
-        portions = Pump.allCases.map { Portion(pump: $0, ml: ml, isOn: pumps.contains($0)) }
+        portions = bottles.map { Portion(bottle: $0, ml: Dose.standard, isOn: true) }
     }
 
     /// The dose in the recipe, for `recipeWaterMl` of water.
-    func ml(of pump: Pump) -> Double { portions[pump.rawValue].ml }
+    func ml(of bottle: Bottle.ID) -> Double { portion(bottle)?.ml ?? Dose.standard }
     /// The dose for the water there is now.
-    func scaledMl(of pump: Pump) -> Double { ml(of: pump) * waterMl / recipeWaterMl }
-    func uses(_ pump: Pump) -> Bool { portions[pump.rawValue].isOn }
+    func scaledMl(of bottle: Bottle.ID) -> Double { ml(of: bottle) * waterMl / recipeWaterMl }
+    func uses(_ bottle: Bottle.ID) -> Bool { portion(bottle)?.isOn ?? false }
 
-    mutating func setMl(_ ml: Double, of pump: Pump) { portions[pump.rawValue].ml = Dose.clamped(ml) }
+    mutating func setMl(_ ml: Double, of bottle: Bottle.ID) { portions[index(bottle)].ml = Dose.clamped(ml) }
     mutating func setRecipeWaterMl(_ ml: Double) { recipeWaterMl = Water.clamped(ml) }
     mutating func setWaterMl(_ ml: Double) { waterMl = Water.clamped(ml) }
-    mutating func setUses(_ pump: Pump, _ isOn: Bool) { portions[pump.rawValue].isOn = isOn }
+    mutating func setUses(_ bottle: Bottle.ID, _ isOn: Bool) { portions[index(bottle)].isOn = isOn }
 
-    var pumps: [Pump] { portions.filter(\.isOn).map(\.pump) }
-    var totalMl: Double { pumps.reduce(0) { $0 + scaledMl(of: $1) } }
+    var bottles: [Bottle.ID] { portions.filter(\.isOn).map(\.bottle) }
+    var totalMl: Double { bottles.reduce(0) { $0 + scaledMl(of: $1) } }
 
     static let examples = [
-        Drink(name: "Coffee", pumps: [.magnesium, .bicarbonate]),
-        Drink(name: "Beer", pumps: Set(Pump.allCases)),
+        Drink(name: "Coffee", bottles: [Bottle.magnesium.id, Bottle.bicarbonate.id]),
+        Drink(name: "Beer", bottles: Bottle.originals.map(\.id)),
     ]
+
+    private func portion(_ bottle: Bottle.ID) -> Portion? { portions.first { $0.bottle == bottle } }
+
+    private mutating func index(_ bottle: Bottle.ID) -> Int {
+        if let index = portions.firstIndex(where: { $0.bottle == bottle }) { return index }
+        portions.append(Portion(bottle: bottle, ml: Dose.standard, isOn: false))
+        return portions.count - 1
+    }
 }
 
 extension Drink {
@@ -51,6 +59,23 @@ extension Drink {
         portions = try values.decode([Portion].self, forKey: .portions)
         recipeWaterMl = try values.decodeIfPresent(Double.self, forKey: .recipeWaterMl) ?? 1000
         waterMl = try values.decodeIfPresent(Double.self, forKey: .waterMl) ?? 1000
+    }
+}
+
+extension Drink.Portion {
+    private enum OldKeys: String, CodingKey { case pump }
+
+    /// Drinks saved before bottles could be changed name a pump. Each pump had a fixed mineral then.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        if let bottle = try values.decodeIfPresent(Bottle.ID.self, forKey: .bottle) {
+            self.bottle = bottle
+        } else {
+            let pump = try decoder.container(keyedBy: OldKeys.self).decode(Pump.self, forKey: .pump)
+            bottle = Bottle.originals[pump.rawValue].id
+        }
+        ml = try values.decode(Double.self, forKey: .ml)
+        isOn = try values.decode(Bool.self, forKey: .isOn)
     }
 }
 
