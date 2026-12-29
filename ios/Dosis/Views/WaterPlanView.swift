@@ -197,7 +197,7 @@ struct WaterPlanView: View {
                 }
                 .tint(bottle.color)
                 if let ml, let fixes = WaterPlan.fixes(forTooSmall: ml, waterMl: waterMl, gramsPerLiter: bottle.gramsPerLitre ?? 0) {
-                    note("Too little to measure. Treat at least \(literText(fixes.leastWaterMl)), or use a bottle of at most \(fixes.mostGramsPerLiter.formatted(.number.precision(.significantDigits(1...2)))) g/L.")
+                    note("Too little to measure. Treat at least \(literText(fixes.leastWaterMl)), or use a bottle of at most \(fixes.mostGramsPerLiter.formatted(.number.precision(.significantDigits(1...2)).rounded(rule: .down))) g/L.")
                 }
             }
         }
