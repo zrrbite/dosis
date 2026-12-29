@@ -38,6 +38,8 @@ struct WaterPlan: Codable, Equatable {
     var usesGypsum = false
     /// The gypsum weighed in, for all the water. Missing means the amount that suits the target best.
     var ownGypsumGrams: Double?
+    /// Bottles this drink must not use, even if they would help. Nil until the user has seen the choice.
+    var leftOut: Set<UUID>?
 
     /// A bottle that can be dosed.
     struct Stock: Equatable {
@@ -110,6 +112,13 @@ struct WaterPlan: Codable, Equatable {
         if usesGypsum, let need = grams.last { result.gypsumGrams = need * waterMl / 1000 }
         result.levels = levels(salts, grams).mapValues { $0 / growth }
         return result
+    }
+
+    /// What makes a dose under the least one run can give big enough: more water, or a weaker bottle.
+    static func fixes(forTooSmall ml: Double, waterMl: Double, gramsPerLiter: Double) -> (leastWaterMl: Double, mostGramsPerLiter: Double)? {
+        guard ml > 0, ml < Dose.range.lowerBound else { return nil }
+        let short = Dose.range.lowerBound / ml
+        return ((waterMl * short / 100).rounded(.up) * 100, gramsPerLiter / short)
     }
 
     // MARK: Which minerals to load

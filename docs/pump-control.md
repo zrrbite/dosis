@@ -59,7 +59,7 @@ The strength can be entered in three ways, and uses the molar mass of the compou
 
 ## Doses from ppm
 
-For beer, "Set doses from ppm" works out the ml from the levels you want in the water. It is filled in like [Brewer's Friend's calculator](https://www.brewersfriend.com/water-chemistry/):
+"Set doses from ppm" works out the ml from the levels you want in the water, for any drink. It is filled in like [Brewer's Friend's calculator](https://www.brewersfriend.com/water-chemistry/):
 
 1. How much water you have, and how much of it is distilled or RO water.
 2. The levels in your tap water, and the target levels. A target can be left empty. Some of Brewer's Friend's target profiles can be filled in from a list.
@@ -88,6 +88,8 @@ The app also counts the water in the doses themselves, which matters with weak b
 
 - **Each mineral adds two things at once,** so not every target can be met. The app shows the level every ion ends at. By default no level goes over its target. You can allow that, which often gets closer overall.
 - **Which three minerals?** If others would get clearly closer to the target than the loaded ones, the app names them.
+- **You choose which bottles take part.** It starts with the ones the drink uses, so Coffee keeps calcium out until you turn it on.
+- **Small batches** can need less than 0.5 ml, which the pumps can't measure. The app then shows how much water or how weak a bottle would work.
 - **Nothing can be taken out.** If the tap water is already over a target, mix in distilled or RO water.
 - **Gypsum is weighed in by hand,** because only about 2 g dissolves in a litre. Enter the grams you add and the doses make room for them, or let the app suggest an amount. The ppm count it as spread over all the water you entered.
 
